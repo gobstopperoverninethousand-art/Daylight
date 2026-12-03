@@ -274,7 +274,9 @@ export function Planner({
   const scheduled = scheduledTaskIds(state);
   const overridden = googleOverrides(state);
   const aliases = manualTaskAliases(state.tasks, scheduled);
-  const recommended = recommendations(state, date).filter(({ task }) => !aliases.has(task.id));
+  const recommended = recommendations(state, date).filter(
+    ({ task }) => !aliases.has(task.id),
+  );
   const unscheduled = recommended.filter(({ task }) => !scheduled.has(task.id));
   const allScheduled = recommended.length > 0 && unscheduled.length === 0;
   const returnedIds = new Set(
@@ -320,8 +322,9 @@ export function Planner({
           ),
         ]
       : suggested;
-  const tasks = bankTasks.filter((item, index) =>
-    bankTasks.findIndex((other) => other.task.id === item.task.id) === index,
+  const tasks = bankTasks.filter(
+    (item, index) =>
+      bankTasks.findIndex((other) => other.task.id === item.task.id) === index,
   );
   const mainTaskIds = new Set(
     aiPriorities?.recommendations.map((item) => item.taskId),
@@ -716,7 +719,8 @@ export function Planner({
             )}
             {aiPriorities && (
               <p className="form-hint">
-                Last refreshed {new Date(aiPriorities.createdAt).toLocaleString()}
+                Last refreshed{" "}
+                {new Date(aiPriorities.createdAt).toLocaleString()}
               </p>
             )}
           </div>
@@ -1393,6 +1397,7 @@ export function Planner({
           ) : view === "Month" ? (
             <Month
               state={state}
+              edit={edit}
               date={date}
               events={calendarEvents}
               select={showDay}
@@ -1627,6 +1632,7 @@ function YearColumns({
 
 function Month({
   state,
+  edit,
   date,
   events,
   select,
@@ -1639,6 +1645,7 @@ function Month({
   adjustSession,
 }: {
   state: State;
+  edit: (s: EditorState) => void;
   date: string;
   events: ReturnType<typeof calendarEventIntervals>;
   select: (d: string) => void;
@@ -1698,6 +1705,24 @@ function Month({
               <span
                 className={`month-event peach ${x.completed ? "deadline-completed" : ""}`}
                 key={x.id}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const milestoneProject = state.projects.find((p) =>
+                    p.milestones.some((m) => m.id === x.id),
+                  );
+                  if (milestoneProject)
+                    edit({
+                      kind: "milestone",
+                      id: x.id,
+                      projectId: milestoneProject.id,
+                    });
+                  else if (state.projects.some((p) => p.id === x.id))
+                    edit({ kind: "project", id: x.id });
+                  else edit({ kind: "deadline", id: x.id });
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label={`Open ${x.title}`}
               >
                 {x.completed ? "✓ " : "⚑ "}
                 {x.title}

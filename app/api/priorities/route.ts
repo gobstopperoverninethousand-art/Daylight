@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
         useLocalFallback: z.literal(true).optional(),
         mode: z.enum(["main", "extras"]).default("main"),
       })
-      .parse(await readBody(req));
+      .parse(await readBody(req, 10_100_000));
     if (mode === "extras" && useLocalFallback)
       throw new HttpError("Extra recommendations require AI.");
     await limited(

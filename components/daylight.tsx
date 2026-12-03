@@ -67,7 +67,7 @@ import {
   DEFAULT_EXPERIENCE,
   EXPERIENCE_IDS,
   EXPERIENCE_STORAGE_KEY,
-  type ExperienceId,
+  type ExperienceId, isWorld,
   getExperience,
   resolveExperience,
 } from "@/lib/experiences";
@@ -121,8 +121,21 @@ export default function Daylight() {
     if (url.searchParams.has("style")) { url.searchParams.set("style", next); window.history.replaceState(window.history.state, "", url); }
     setSelected(next);
   }, []);
+  useEffect(() => {
+    if (selected !== "tides" && selected !== "theatre" && !isWorld(selected)) return;
+    function cycle(event: KeyboardEvent) {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const step = event.code === "BracketLeft" ? -1 : event.code === "BracketRight" ? 1 : 0;
+      if (!step) return;
+      event.preventDefault();
+      const index = EXPERIENCE_IDS.indexOf(selected!);
+      select(EXPERIENCE_IDS[(index + step + EXPERIENCE_IDS.length) % EXPERIENCE_IDS.length]);
+    }
+    window.addEventListener("keydown", cycle);
+    return () => window.removeEventListener("keydown", cycle);
+  }, [selected, select]);
   if (!selected) return null;
-  return selected === "original" ? <OriginalDaylight onChangeExperience={select} /> : <ThemedDaylight onChangeExperience={select} />;
+  return selected === "original" || selected === "tides" || selected === "theatre" || isWorld(selected) ? <OriginalDaylight experience={selected} onChangeExperience={select} /> : <ThemedDaylight onChangeExperience={select} />;
 }
 function ThemedDaylight({ onChangeExperience }: { onChangeExperience: (id: ExperienceId) => void }) {
   const workspace = useWorkspace();
@@ -497,13 +510,12 @@ function ThemedDaylight({ onChangeExperience }: { onChangeExperience: (id: Exper
           return { ...session, ...timing };
         });
       }
-      if (changed || sessionTimes.length || !quiet) {
+      if (changed || sessionTimes.length || syncMode === "full" || r.written || r.conflicts.length) {
         update((s) => {
           s.links = r.links;
           s.events = r.events;
           s.sessions = applySessionTimes(s.sessions);
-          if (!quiet || changed || sessionTimes.length)
-            s.settings.lastSync = r.lastSync;
+          s.settings.lastSync = r.lastSync;
           if (
             !quiet &&
             (syncMode === "full" || r.written || r.conflicts.length)

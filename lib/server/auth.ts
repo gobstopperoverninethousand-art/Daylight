@@ -40,9 +40,9 @@ export async function limited(userId: string, bucket: string, max = 20) {
   if (!data)
     throw new HttpError("Request limit reached. Please try again later.", 429);
 }
-export async function readBody(req: NextRequest) {
+export async function readBody(req: NextRequest, maxBytes = 5_000_000) {
   const text = await req.text();
-  if (text.length > 5_000_000)
+  if (Buffer.byteLength(text, "utf8") > maxBytes)
     throw new HttpError("Request is too large.", 413);
   try {
     return JSON.parse(text);

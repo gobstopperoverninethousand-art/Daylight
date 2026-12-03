@@ -197,6 +197,8 @@ export const settingsSchema = z
     workEnd: timeSchema,
     workDays: z.array(z.number().int().min(0).max(6)),
     horizon: z.number().int().min(1).max(30),
+    originalNavigation: z.enum(["sidebar", "top"]).default("sidebar"),
+    originalSidebarCollapsed: z.boolean().default(false),
     blockOverlapView: z.enum(["stacked", "sideBySide"]).default("sideBySide"),
     calendarId: z.string(),
     calendarName: z.string(),
@@ -271,6 +273,13 @@ export const stateSchema = z.object({
         inputKey: z.string().optional(),
         snapshot: z.record(z.string(), z.unknown()),
         output: z.record(z.string(), z.unknown()),
+      }).transform((run) => {
+        if (run.kind !== "milestones" || !("snapshot" in run.output))
+          return run;
+        const { snapshot: duplicate, ...output } = run.output;
+        return JSON.stringify(duplicate) === JSON.stringify(run.snapshot)
+          ? { ...run, output }
+          : run;
       }),
     )
     .default([]),
@@ -359,6 +368,8 @@ export function emptyState(): State {
       workEnd: "18:00",
       workDays: [1, 2, 3, 4, 5],
       horizon: 7,
+      originalNavigation: "sidebar",
+      originalSidebarCollapsed: false,
       blockOverlapView: "sideBySide",
       calendarId: "primary",
       syncHolidays: true,

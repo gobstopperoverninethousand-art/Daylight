@@ -15,6 +15,8 @@ import {
   ArrowUpRight,
   Sun,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   X,
   Cloud,
   HardDrive,
@@ -64,6 +66,10 @@ import { DailyReviewDialog } from "./daily-review-dialog";
 import { Settings, Health, download } from "./settings";
 import { IconButton, Dialog, Badge, Field } from "./ui";
 import { ExperienceSwitcher } from "../experience-switcher";
+import { WorldPlanner, WorldNav, WorldCollection } from "../worlds";
+import { isWorld, getExperience, type WorldId } from "@/lib/experiences";
+import { StudioCollection } from "../studio-collections";
+import { StudioNav, PaperTheatre, TideTables } from "../art-studios";
 const GOOGLE_PULL_INTERVAL = 10_000;
 const GOOGLE_PUSH_DELAY = 500;
 type SyncMode = "full" | "push" | "pull";
@@ -98,7 +104,17 @@ const nav = [
   { id: "routines", label: "Routines", icon: Repeat2 },
   { id: "progress", label: "Progress", icon: ChartNoAxesCombined },
 ] as const;
-export default function Daylight({ onChangeExperience }: { onChangeExperience: (id: import("@/lib/experiences").ExperienceId) => void }) {
+export default function Daylight({
+  experience = "original",
+  onChangeExperience,
+}: {
+  experience?: "original" | "tides" | "theatre" | WorldId;
+  onChangeExperience: (id: import("@/lib/experiences").ExperienceId) => void;
+}) {
+  const studio = experience !== "original";
+  const [calendarStudio, setCalendarStudio] = useState<string | null>(null);
+  const fullCalendar = calendarStudio === experience;
+  const StudioPlanner = isWorld(experience) ? WorldPlanner : experience === "tides" ? TideTables : PaperTheatre;
   const workspace = useWorkspace();
   const { state, ready, update, auth, mode, status, error } = workspace;
   const [view, setView] = useState<View>("planner"),
@@ -227,8 +243,15 @@ export default function Daylight({ onChangeExperience }: { onChangeExperience: (
     const tick = () => {
       setFreshnessTick((value) => value + 1);
       const current = latestState.current;
-      const { day, minute } = zonedParts(new Date().toISOString(), current.settings.timezone);
-      if (expireGeneratedTodos(current, day, minute).length === current.tasks.length) return;
+      const { day, minute } = zonedParts(
+        new Date().toISOString(),
+        current.settings.timezone,
+      );
+      if (
+        expireGeneratedTodos(current, day, minute).length ===
+        current.tasks.length
+      )
+        return;
       if (!workspace.canSyncCalendar()) return;
       try {
         update((draft) => {
@@ -368,7 +391,8 @@ export default function Daylight({ onChangeExperience }: { onChangeExperience: (
         "POST",
         syncMode === "pull" ? 60000 : 180000,
       );
-      if (latestMode.current !== startedMode || !workspace.canSyncCalendar()) return;
+      if (latestMode.current !== startedMode || !workspace.canSyncCalendar())
+        return;
       const current = latestState.current;
       if (
         (actionEpoch.current !== epoch && quiet) ||
@@ -406,13 +430,12 @@ export default function Daylight({ onChangeExperience }: { onChangeExperience: (
           return { ...session, ...timing };
         });
       }
-      if (changed || sessionTimes.length || !quiet) {
+      if (changed || sessionTimes.length || syncMode === "full" || r.written || r.conflicts.length) {
         update((s) => {
           s.links = r.links;
           s.events = r.events;
           s.sessions = applySessionTimes(s.sessions);
-          if (!quiet || changed || sessionTimes.length)
-            s.settings.lastSync = r.lastSync;
+          s.settings.lastSync = r.lastSync;
           if (
             !quiet &&
             (syncMode === "full" || r.written || r.conflicts.length)
@@ -1106,6 +1129,30 @@ export default function Daylight({ onChangeExperience }: { onChangeExperience: (
     0;
   const aiReady = !!health?.aiConfigured && !!auth && mode !== "demo";
   const props = { state, update: change, edit, notify };
+  const collection =
+    view === "tasks" ||
+    view === "projects" ||
+    view === "deadlines" ||
+    view === "routines"
+      ? view
+      : null;
+  const collectionTools = (
+    <>
+      {" "}
+      {view === "tasks" && <Tasks {...props} />}{" "}
+      {view === "deadlines" && <Deadlines {...props} />}{" "}
+      {view === "routines" && <Routines {...props} />}{" "}
+      {view === "projects" && (
+        <Projects
+          {...props}
+          busy={busy}
+          propose={propose}
+          proposeTasks={proposeTasks}
+          aiReady={aiReady}
+        />
+      )}{" "}
+    </>
+  );
   if (!ready)
     return (
       <div className="loading-screen">
@@ -1118,89 +1165,138 @@ export default function Daylight({ onChangeExperience }: { onChangeExperience: (
       </div>
     );
   return (
-    <div className="app-shell">
-      <aside className={"sidebar " + (mobile ? "mobile-open" : "")}>
-        <a
-          className="brand"
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            setView("planner");
-          }}
-        >
-          <span className="brand-icon">
-            <Sunrise size={27} strokeWidth={1.7} />
-          </span>
-          daylight<span className="brand-period">.</span>
-        </a>
-        <button
-          className="workspace-switch"
-          onClick={() => {
-            setView("settings");
-            setMobile(false);
-          }}
-        >
-          <span className="avatar">
-            {state.settings.name?.[0]?.toUpperCase() || "M"}
-          </span>
-          <span>
-            <strong>
-              {state.settings.name
-                ? state.settings.name + "’s space"
-                : "My workspace"}
-            </strong>
-            <small>
-              {mode === "demo"
-                ? "Sample workspace"
-                : auth
-                  ? "Personal · cloud"
-                  : "Personal · local"}
-            </small>
-          </span>
-          <ChevronDown size={14} />
-        </button>
-        <div className="nav-label">WORKSPACE</div>
-        <nav>
-          {nav.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              className={"nav-item " + (view === id ? "active" : "")}
-              onClick={() => {
-                if (id === "progress") setReviewDate(undefined);
-                setView(id);
-                setMobile(false);
+    <div
+      className={
+        studio
+          ? `app-shell art-shell art-${experience}`
+          : `app-shell original-navigation-${state.settings.originalNavigation}${state.settings.originalSidebarCollapsed ? " original-sidebar-collapsed" : ""}`
+      }
+    >
+      {!studio && (
+        <aside className={"sidebar " + (mobile ? "mobile-open" : "")}>
+          <div className="sidebar-brand-row">
+            <a
+              className="brand"
+              href="#"
+              aria-label="Daylight planner"
+              onClick={(e) => {
+                e.preventDefault();
+                setView("planner");
               }}
             >
-              <Icon size={18} strokeWidth={1.7} />
-              <span>{label}</span>
-              {id === "tasks" &&
-                state.tasks.filter((t) => t.status === "active").length > 0 && (
-                  <span className="nav-count">
-                    {state.tasks.filter((t) => t.status === "active").length}
-                  </span>
-                )}
-              {id === "planner" && <span className="nav-active-dot" />}
+              <span className="brand-icon">
+                <Sunrise size={27} strokeWidth={1.7} />
+              </span>
+              <span className="brand-name">
+                daylight<span className="brand-period">.</span>
+              </span>
+            </a>
+            <button
+              className="sidebar-collapse icon-button"
+              aria-label={
+                state.settings.originalSidebarCollapsed
+                  ? "Expand sidebar"
+                  : "Collapse sidebar"
+              }
+              title={
+                state.settings.originalSidebarCollapsed
+                  ? "Expand sidebar"
+                  : "Collapse sidebar"
+              }
+              aria-expanded={!state.settings.originalSidebarCollapsed}
+              aria-controls="original-workspace-navigation"
+              onClick={() =>
+                change((s) => {
+                  s.settings.originalSidebarCollapsed =
+                    !s.settings.originalSidebarCollapsed;
+                })
+              }
+            >
+              {state.settings.originalSidebarCollapsed ? (
+                <PanelLeftOpen size={18} />
+              ) : (
+                <PanelLeftClose size={18} />
+              )}
             </button>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
+          </div>
           <button
-            className={"nav-item " + (view === "settings" ? "active" : "")}
+            className="workspace-switch"
+            title="Workspace settings"
+            aria-label="Workspace settings"
             onClick={() => {
               setView("settings");
               setMobile(false);
             }}
           >
-            <Settings2 size={18} />
-            <span>Settings & connections</span>
+            <span className="avatar">
+              {state.settings.name?.[0]?.toUpperCase() || "M"}
+            </span>
+            <span>
+              <strong>
+                {state.settings.name
+                  ? state.settings.name + "’s space"
+                  : "My workspace"}
+              </strong>
+              <small>
+                {mode === "demo"
+                  ? "Sample workspace"
+                  : auth
+                    ? "Personal · cloud"
+                    : "Personal · local"}
+              </small>
+            </span>
+            <ChevronDown size={14} />
           </button>
-          <div className="storage-status" title={status}>
-            {auth ? <Cloud size={13} /> : <HardDrive size={13} />}
-            <span>{status}</span>
-            <span className={"status-dot " + (error ? "warning" : "")} />
+          <div className="nav-label">WORKSPACE</div>
+          <nav id="original-workspace-navigation" aria-label="Workspace">
+            {nav.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                title={label}
+                aria-label={label}
+                aria-current={view === id ? "page" : undefined}
+                className={"nav-item " + (view === id ? "active" : "")}
+                onClick={() => {
+                  if (id === "progress") setReviewDate(undefined);
+                  setView(id);
+                  setMobile(false);
+                }}
+              >
+                <Icon size={18} strokeWidth={1.7} />
+                <span>{label}</span>
+                {id === "tasks" &&
+                  state.tasks.filter((t) => t.status === "active").length >
+                    0 && (
+                    <span className="nav-count">
+                      {state.tasks.filter((t) => t.status === "active").length}
+                    </span>
+                  )}
+                {id === "planner" && <span className="nav-active-dot" />}
+              </button>
+            ))}
+          </nav>
+          <div className="sidebar-bottom">
+            <button
+              className={"nav-item " + (view === "settings" ? "active" : "")}
+              title="Settings & connections"
+              aria-label="Settings & connections"
+              aria-current={view === "settings" ? "page" : undefined}
+              onClick={() => {
+                setView("settings");
+                setMobile(false);
+              }}
+            >
+              <Settings2 size={18} />
+              <span>Settings & connections</span>
+            </button>
+            <div className="storage-status" title={status}>
+              {auth ? <Cloud size={13} /> : <HardDrive size={13} />}
+              <span>{status}</span>
+              <span className={"status-dot " + (error ? "warning" : "")} />
+            </div>
           </div>
-        </div>
-      </aside>
+        </aside>
+      )}
       {mobile && (
         <button
           className="mobile-scrim"
@@ -1210,23 +1306,38 @@ export default function Daylight({ onChangeExperience }: { onChangeExperience: (
       )}
       <div className="main-shell">
         <header className="topbar">
-          <div className="breadcrumb">
-            <IconButton
-              label="Toggle navigation"
-              className="mobile-menu"
-              onClick={() => setMobile(!mobile)}
-            >
-              <Menu size={19} />
-            </IconButton>
-            <span>My workspace</span>
-            <span className="breadcrumb-slash">/</span>
-            <strong>
-              {view === "settings"
-                ? "Settings"
-                : nav.find((n) => n.id === view)?.label}
-            </strong>
-          </div>
-          <div className="top-actions"><ExperienceSwitcher value="original" onChange={onChangeExperience} />
+          {isWorld(experience) ? <WorldNav world={experience} view={view} navigate={v => {setView(v); if(v === "progress")setReviewDate(undefined);}}/> : studio ? (
+            <StudioNav
+              experience={experience}
+              view={view}
+              navigate={(next) => {
+                if (next === "progress") setReviewDate(undefined);
+                setView(next);
+              }}
+            />
+          ) : (
+            <div className="breadcrumb">
+              <IconButton
+                label="Toggle navigation"
+                className="mobile-menu"
+                onClick={() => setMobile(!mobile)}
+              >
+                <Menu size={19} />
+              </IconButton>
+              <span>My workspace</span>
+              <span className="breadcrumb-slash">/</span>
+              <strong>
+                {view === "settings"
+                  ? "Settings"
+                  : nav.find((n) => n.id === view)?.label}
+              </strong>
+            </div>
+          )}
+          <div className="top-actions">
+            <ExperienceSwitcher
+              value={experience}
+              onChange={onChangeExperience}
+            />
             <button
               className="global-search"
               onClick={() => setSearch("")}
@@ -1325,18 +1436,20 @@ export default function Daylight({ onChangeExperience }: { onChangeExperience: (
                 <button onClick={() => void workspace.retryCloud()}>
                   Retry cloud connection
                 </button>
-              ) : <button
-                onClick={() => {
-                  if (
-                    confirm(
-                      "Load the latest stored copy? Export a backup first if you need to keep these edits.",
+              ) : (
+                <button
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Load the latest stored copy? Export a backup first if you need to keep these edits.",
+                      )
                     )
-                  )
-                    void workspace.reloadCloud();
-                }}
-              >
-                Reload stored copy
-              </button>}
+                      void workspace.reloadCloud();
+                  }}
+                >
+                  Reload stored copy
+                </button>
+              )}
             </div>
           )}
           {!hasData && mode !== "demo" && !welcomeDismissed && (
@@ -1368,7 +1481,45 @@ export default function Daylight({ onChangeExperience }: { onChangeExperience: (
               </IconButton>
             </div>
           )}
-          {view === "planner" && (
+          {studio &&
+            view === "planner" &&
+            (fullCalendar ? (
+              <button
+                className="studio-return"
+                onClick={() => setCalendarStudio(null)}
+              >
+                ← Return to{" "}
+                {getExperience(experience).name}
+              </button>
+            ) : (
+              <StudioPlanner world={isWorld(experience) ? experience : "lanternwick"}
+                key={experience}
+                state={state}
+                date={date}
+                setDate={setDate}
+                today={planningDay}
+                edit={edit}
+                openBlock={(block) =>
+                  block.kind === "external"
+                    ? openGoogleEvent(block.sourceId)
+                    : edit({
+                        kind:
+                          block.kind === "routine" ? "occurrence" : "session",
+                        id: block.sourceId,
+                        date: block.date,
+                      })
+                }
+                record={(block, value) =>
+                  setOutcome(block.kind, block.sourceId, block.date, value)
+                }
+                calendar={() => setCalendarStudio(experience)}
+                review={() => {
+                  setReviewDate(date);
+                  setView("progress");
+                }}
+              />
+            ))}
+          {view === "planner" && (!studio || fullCalendar) && (
             <Planner
               state={state}
               date={date}
@@ -1400,20 +1551,24 @@ export default function Daylight({ onChangeExperience }: { onChangeExperience: (
               }
             />
           )}{" "}
-          {view === "tasks" && <Tasks {...props} />}{" "}
-          {view === "deadlines" && <Deadlines {...props} />}{" "}
-          {view === "routines" && <Routines {...props} />}{" "}
-          {view === "projects" && (
-            <Projects
-              {...props}
-              busy={busy}
-              propose={propose}
-              proposeTasks={proposeTasks}
-              aiReady={aiReady}
-            />
-          )}{" "}
+          {collection &&
+            (isWorld(experience) ? <WorldCollection key={experience+view} world={experience} area={collection} state={state} edit={edit} date={date}>{collectionTools}</WorldCollection> : studio ? (
+              <StudioCollection
+                key={experience + view}
+                area={collection}
+                experience={experience}
+                state={state}
+                edit={edit}
+                date={date}
+              >
+                {collectionTools}
+              </StudioCollection>
+            ) : (
+              collectionTools
+            ))}
           {view === "progress" && (
             <Progress
+              studio={studio && !isWorld(experience) ? experience : undefined}
               key={mode + ":" + (reviewDate || "")}
               initialDate={reviewDate}
               {...props}
@@ -1427,6 +1582,7 @@ export default function Daylight({ onChangeExperience }: { onChangeExperience: (
           )}{" "}
           {view === "settings" && (
             <Settings
+              studio={studio}
               workspace={workspace}
               health={health}
               api={api}
@@ -1437,13 +1593,14 @@ export default function Daylight({ onChangeExperience }: { onChangeExperience: (
           )}
           <footer className="main-footer">
             <Sunrise size={14} />
-            Made for a more intentional day.
-            <span>Daylight · Your time, your call.</span>
+            {studio ? status : "Made for a more intentional day."}
+            <span>{studio ? state.settings.timezone : "Daylight · Your time, your call."}</span>
           </footer>
         </main>
       </div>
       {modal && (
         <Editor
+          studio={studio}
           key={JSON.stringify(modal)}
           modal={modal}
           state={state}

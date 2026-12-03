@@ -43,14 +43,14 @@ import {
   buildZineSpreadData,
 } from "@/lib/wild-planner-extra2";
 
-test("experience registry provides 19 distinct styles (6 classic + 13 wild)", () => {
-  assert.equal(EXPERIENCES.length, 19);
+test("experience registry provides 27 distinct styles (6 classic + 21 wild)", () => {
+  assert.equal(EXPERIENCES.length, 27);
   const ids = new Set(EXPERIENCES.map((item) => item.id));
-  assert.equal(ids.size, 19);
+  assert.equal(ids.size, 27);
   const classic = EXPERIENCES.filter((item) => item.category === "classic");
   const wild = EXPERIENCES.filter((item) => item.category === "wild");
   assert.equal(classic.length, 6);
-  assert.equal(wild.length, 13);
+  assert.equal(wild.length, 21);
   for (const item of EXPERIENCES) {
     assert.ok(item.name.length > 0);
     assert.ok(item.shortName.length > 0);
@@ -63,7 +63,7 @@ test("experience registry provides 19 distinct styles (6 classic + 13 wild)", ()
   }
 });
 
-test("resolveExperience and isWildExperience handle classic and all 13 wild ids", () => {
+test("resolveExperience and isWildExperience handle classic and wild ids", () => {
   assert.equal(isExperienceId("cockpit"), true);
   assert.equal(isExperienceId("sundial"), true);
   assert.equal(isExperienceId("retro98"), true);

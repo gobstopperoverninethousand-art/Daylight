@@ -38,6 +38,7 @@ export type EditorState = {
   start?: string;
 };
 export function Editor({
+  studio = false,
   modal,
   state,
   update,
@@ -45,6 +46,7 @@ export function Editor({
   onSaved,
   onUnschedule,
 }: {
+  studio?: boolean;
   modal: EditorState;
   state: State;
   update: (f: (s: State) => void) => void;
@@ -52,6 +54,7 @@ export function Editor({
   onSaved: (text: string) => void;
   onUnschedule: (id: string) => boolean;
 }) {
+  const [showLinks,setShowLinks] = useState(false);
   const task = state.tasks.find((t) => t.id === modal.id),
     deadline = state.deadlines.find((d) => d.id === modal.id),
     routine = state.routines.find((r) => r.id === modal.id),
@@ -569,6 +572,8 @@ export function Editor({
                 />
               </Field>
             </div>
+            {studio && <button type="button" className="studio-options" aria-expanded={showLinks} onClick={() => setShowLinks(!showLinks)}>Project, deadline & other details {showLinks ? "−" : "+"}</button>}
+            <div hidden={studio && !showLinks} className="studio-task-details">
             <div className="form-grid">
               <Field label="Linked deadline">
                 <select
@@ -666,6 +671,7 @@ export function Editor({
                 defaultValue={task?.includeDate || ""}
               />
             </Field>
+            </div>
           </>
         )}
         {type === "deadline" && (
@@ -1233,6 +1239,37 @@ export function Editor({
             >
               <Check size={15} />
               {task.status === "completed" ? "Reopen" : "Finish task"}
+            </button>
+          )}
+          {type === "milestone" && milestone && project && (
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => {
+                update((s) => {
+                  const target = s.projects
+                    .find((entry) => entry.id === project.id)
+                    ?.milestones.find((entry) => entry.id === milestone.id);
+                  if (!target) return;
+                  target.completed = !target.completed;
+                  audit(
+                    s,
+                    target.completed
+                      ? "Milestone delivered"
+                      : "Milestone reopened",
+                    target.id,
+                  );
+                });
+                onClose();
+                onSaved(
+                  milestone.completed
+                    ? "Milestone reopened."
+                    : "Milestone marked as delivered.",
+                );
+              }}
+            >
+              <Check size={15} />
+              {milestone.completed ? "Reopen milestone" : "Mark delivered"}
             </button>
           )}
           <span className="spacer" />

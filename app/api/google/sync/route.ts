@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
         state: stateSchema,
         mode: z.enum(["full", "push", "pull"]).default("full"),
       })
-      .parse(await readBody(req));
+      .parse(await readBody(req, 10_100_000));
     await limited(user.id, "google-sync-" + mode, allowance[mode]);
     validateReferences(state);
     return NextResponse.json(

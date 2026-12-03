@@ -22,6 +22,14 @@ export const EXPERIENCE_IDS = [
   "synth",
   "zine",
   "arena",
+  "tides",
+  "theatre",
+  "lanternwick",
+  "glasshouse",
+  "bottle",
+  "pantheon",
+  "radio",
+  "darkroom",
 ] as const;
 
 export type ExperienceId = (typeof EXPERIENCE_IDS)[number];
@@ -296,6 +304,26 @@ export const EXPERIENCES: readonly ExperienceMeta[] = [
     shellMode: "top",
     wildModeLabel: "Board",
   },
+  {
+    id: "tides", name: "Tide Tables", shortName: "Tides", category: "wild",
+    tagline: "Read the week by its open water and find work that fits.",
+    layoutSummary: "Seven-day tide chart · Open intervals · Task fitting",
+    typography: "DM Sans + JetBrains Mono", swatches: ["#eaf4ec", "#17666c", "#ec623c"],
+    dark: false, navLayout: "top", shellMode: "top", wildModeLabel: "Almanac",
+  },
+  {
+    id: "theatre", name: "Paper Theatre", shortName: "Theatre", category: "wild",
+    tagline: "Work through one cue at a time on a miniature paper stage.",
+    layoutSummary: "Cue-by-cue stage · Playbill · Curtain call review",
+    typography: "Fraunces + DM Sans", swatches: ["#321c29", "#b3676c", "#efcc91"],
+    dark: false, navLayout: "top", shellMode: "top", wildModeLabel: "Stage",
+  },
+  {"id": "lanternwick", "name": "Lanternwick", "shortName": "Lanternwick", "category": "wild", "tagline": "Walk the street from one commitment to the next", "layoutSummary": "Walk the street from one commitment to the next", "typography": "Fraunces + DM Sans", "swatches": ["#1e2829", "#ffd779", "#f6efe0"], "dark": false, "navLayout": "top", "shellMode": "top", "wildModeLabel": "World"},
+  {"id": "glasshouse", "name": "Midnight Glasshouse", "shortName": "Midnight Glasshouse", "category": "wild", "tagline": "Graft a task into an open interval", "layoutSummary": "Graft a task into an open interval", "typography": "Fraunces + DM Sans", "swatches": ["#1e2829", "#a5df96", "#f6efe0"], "dark": false, "navLayout": "top", "shellMode": "top", "wildModeLabel": "World"},
+  {"id": "bottle", "name": "Ship in the Bottle", "shortName": "Ship in the Bottle", "category": "wild", "tagline": "Measure open time on the rigging", "layoutSummary": "Measure open time on the rigging", "typography": "Fraunces + DM Sans", "swatches": ["#1e2829", "#e2bc78", "#f6efe0"], "dark": false, "navLayout": "top", "shellMode": "top", "wildModeLabel": "World"},
+  {"id": "pantheon", "name": "Museum of Unfinished Gods", "shortName": "Museum of Unfinished Gods", "category": "wild", "tagline": "Inspect project milestones at the restoration bench", "layoutSummary": "Inspect project milestones at the restoration bench", "typography": "Fraunces + DM Sans", "swatches": ["#1e2829", "#d6bdbc", "#f6efe0"], "dark": false, "navLayout": "top", "shellMode": "top", "wildModeLabel": "World"},
+  {"id": "radio", "name": "Last Radio Station", "shortName": "Last Radio Station", "category": "wild", "tagline": "Tune a project into the running order", "layoutSummary": "Tune a project into the running order", "typography": "Fraunces + DM Sans", "swatches": ["#1e2829", "#ff9667", "#f6efe0"], "dark": false, "navLayout": "top", "shellMode": "top", "wildModeLabel": "World"},
+  {"id": "darkroom", "name": "Bathysphere Darkroom", "shortName": "Bathysphere Darkroom", "category": "wild", "tagline": "Develop a contact sheet and annotate outcomes", "layoutSummary": "Develop a contact sheet and annotate outcomes", "typography": "Fraunces + DM Sans", "swatches": ["#1e2829", "#f0a084", "#f6efe0"], "dark": false, "navLayout": "top", "shellMode": "top", "wildModeLabel": "World"},
 ] as const;
 
 export function isExperienceId(value: string | null | undefined): value is ExperienceId {
@@ -383,3 +411,7 @@ export function computeDayTelemetry(state: State, date: string): DayTelemetry {
     nextBlockTitle: nextBlock?.title ?? null,
   };
 }
+
+export const WORLD_IDS = ["lanternwick", "glasshouse", "bottle", "pantheon", "radio", "darkroom"] as const;
+export type WorldId = (typeof WORLD_IDS)[number];
+export function isWorld(id: string | null): id is WorldId { return WORLD_IDS.some(world => world === id); }

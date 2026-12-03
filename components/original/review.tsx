@@ -38,6 +38,7 @@ import { deadlineEntries } from "@/lib/deadlines";
 import { evidenceKey, workspaceDay } from "@/lib/ai-freshness";
 import { Badge, Field, OutcomeSelect, Empty, SectionHead } from "./ui";
 export function Progress({
+  studio,
   state,
   update,
   edit,
@@ -55,6 +56,7 @@ export function Progress({
   api: (path: string, body?: unknown, method?: string) => Promise<any>;
   aiReady: boolean;
   initialDate?: string;
+  studio?: "tides" | "theatre";
 }) {
   const [commitmentKey, setCommitmentKey] = useState("");
   const [date, setDate] = useState(() => initialDate ?? workspaceDay(state)),
@@ -83,7 +85,7 @@ export function Progress({
   const stale = review && review.inputKey !== inputKey;
   const completed = sessions.filter((s) => s.outcome === "completed").length,
     confirmed = sessions.filter((s) => s.outcome !== "pending").length;
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(Boolean(studio && initialDate && initialDate <= workspaceDay(state) && !review));
   async function generate(_useAI: boolean) {
     setEditing(true);
   }
@@ -99,6 +101,9 @@ export function Progress({
           onClose={() => setEditing(false)}
         />
       )}
+      {studio && <header className="studio-review-heading"><small>{formatDate(date,{weekday:"long",month:"long",day:"numeric"})}</small>
+        <h1>{studio === "theatre" ? "Curtain call" : "Ship’s log"}</h1>
+        <p>{sessions.length ? `${confirmed} of ${sessions.length} work sessions have a recorded outcome.` : "No work sessions scheduled for this date."}</p></header>}
       <button className="button primary" onClick={() => setEditing(true)}>
         Write or edit progress update
       </button>

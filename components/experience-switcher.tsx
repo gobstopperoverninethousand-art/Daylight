@@ -5,6 +5,8 @@ import {
   EXPERIENCES,
   type ExperienceId,
   getExperience,
+  WORLD_IDS,
+  isWorld,
 } from "@/lib/experiences";
 
 export function ExperienceSwitcher({
@@ -39,7 +41,9 @@ export function ExperienceSwitcher({
   }, [open]);
 
   const classic = EXPERIENCES.filter((e) => e.category === "classic");
-  const wild = EXPERIENCES.filter((e) => e.category === "wild");
+  const wild = EXPERIENCES.filter(
+    (e) => e.category === "wild" && !isWorld(e.id),
+  );
 
   return (
     <div className="experience-switcher" ref={wrapRef}>
@@ -70,12 +74,36 @@ export function ExperienceSwitcher({
           <div className="experience-menu-head">
             <Palette size={14} aria-hidden="true" />
             <div>
-              <strong>{EXPERIENCES.length} workspace styles &amp; paradigms</strong>
-              <span>All workspace data stays live &amp; synced · Alt+[ / ]</span>
+              <strong>
+                {EXPERIENCES.length} workspace styles &amp; paradigms
+              </strong>
+              <span>
+                All workspace data stays live &amp; synced · Alt+[ / ]
+              </span>
             </div>
           </div>
 
           <div className="experience-menu-scroll">
+            <div className="experience-menu-group-label">Living worlds</div>
+            <div className="world-picker">
+              {WORLD_IDS.map((id) => (
+                <button
+                  type="button"
+                  key={id}
+                  role="menuitemradio"
+                  aria-checked={id === value}
+                  onClick={() => {
+                    onChange(id);
+                    setOpen(false);
+                  }}
+                  style={{
+                    backgroundImage: `linear-gradient(0deg,#111d,transparent 90%),url(/art/worlds/${id}.jpg)`,
+                  }}
+                >
+                  {getExperience(id).name}
+                </button>
+              ))}
+            </div>
             <div className="experience-menu-group-label">
               Wild Interpretations
             </div>

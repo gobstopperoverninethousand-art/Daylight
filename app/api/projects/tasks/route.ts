@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
         projectId: z.string(),
         milestoneId: z.string(),
       })
-      .parse(await readBody(req));
+      .parse(await readBody(req, 10_100_000));
     validateReferences(state);
     const project = state.projects.find(
       (p) => p.id === projectId && p.status === "active",

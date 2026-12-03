@@ -4,6 +4,9 @@ import "./experiences.css";
 import "./experiences-extra.css";
 import "./experiences-extra2.css";
 import "./original.css";
+import "./art-studios.css";
+import "./worlds.css";
+import { EXPERIENCE_IDS } from "@/lib/experiences";
 
 export const metadata: Metadata = {
   title: "Daylight — Make room for what matters",
@@ -19,7 +22,7 @@ export const metadata: Metadata = {
 const experienceInitScript = `
 (function() {
   try {
-    var valid = ["original","broadsheet","cockpit","bauhaus","flow","zen","sundial","timeline","terminal","retro98","mission","transit","blueprint","notebook","gallery","constellation","synth","zine","arena"];
+    var valid = ${JSON.stringify(EXPERIENCE_IDS)};
     var params = new URLSearchParams(window.location.search);
     var q = params.get("style");
     var stored = localStorage.getItem("daylight:experience");

@@ -79,10 +79,14 @@ export async function synchronizeWorkspace(
   }
   const prefetched = new Map<string, ReturnType<typeof fetchLinked>>();
   for (const [index, key] of keys.entries()) {
-    if (!pushing && index % 8 === 0) {
+    if (mode !== "full" && index % 8 === 0) {
       for (const pending of keys.slice(index, index + 8)) {
-        if (desiredByKey.has(pending))
-          prefetched.set(pending, fetchLinked(pending));
+        const event = desiredByKey.get(pending);
+        const link = old.get(pending);
+        if (mode === "pull" && !event) continue;
+        if (mode === "push" && link && event && eventFingerprint(event) === link.fingerprint)
+          continue;
+        prefetched.set(pending, fetchLinked(pending));
       }
       await Promise.all(prefetched.values());
     }

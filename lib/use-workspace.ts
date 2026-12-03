@@ -1,11 +1,47 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session as AuthSession } from "@supabase/supabase-js";
-import { State, stateSchema, emptyState, validateReferences } from "./model";
+import { State, addDays, stateSchema, emptyState, validateReferences } from "./model";
+import { zonedParts } from "./engine";
 import { demoState } from "./demo";
 import { browserDb } from "./supabase";
 import { archiveRecoveryCopy, migrateRecoveryCopies } from "./workspace-recovery";
 type Cache = { state: State; version: number; dirty: boolean; stamp: string };
+
+function retainDailyTodoLists(state: State): State {
+  const timezone = state.settings.timezone;
+  const today = zonedParts(new Date().toISOString(), timezone).day;
+  const yesterday = addDays(today, -1);
+  const retained = new Set<string>();
+  const aiRuns = [...state.aiRuns].reverse().filter((run) => {
+    if (run.kind !== "priorities" && run.kind !== "extras") return true;
+    if (!Number.isFinite(Date.parse(run.createdAt))) return false;
+    const day = zonedParts(run.createdAt, timezone).day;
+    if (day !== today && (run.kind !== "priorities" || day !== yesterday))
+      return false;
+    const slot = run.kind + ":" + day;
+    if (retained.has(slot)) return false;
+    retained.add(slot);
+    return true;
+  }).reverse();
+  return aiRuns.length === state.aiRuns.length ? state : { ...state, aiRuns };
+}
+
+function describeRejectedDocument(state: State) {
+  const encoder = new TextEncoder();
+  const bytes = (value: unknown) =>
+    encoder.encode(JSON.stringify(value)).byteLength;
+  const largest = Object.entries(state)
+    .map(([section, value]) => ({ section, bytes: bytes(value) }))
+    .sort((a, b) => b.bytes - a.bytes)
+    .slice(0, 3);
+  const mb = (size: number) => (size / 1_000_000).toFixed(2) + " MB";
+  return (
+    `The database rejected the workspace (schema version ${state.schemaVersion}, ${mb(bytes(state))} before database formatting). ` +
+    `Largest sections: ${largest.map((entry) => `${entry.section} ${mb(entry.bytes)}`).join(", ")}.`
+  );
+}
+
 export function useWorkspace() {
   const [state, setState] = useState<State>(emptyState),
     [ready, setReady] = useState(false),
@@ -47,7 +83,8 @@ export function useWorkspace() {
     const db = browserDb();
     if (!db) return;
     const generation = epoch.current;
-    const snapshot = stateRef.current;
+    const source = stateRef.current;
+    const snapshot = retainDailyTodoLists(source);
     saving.current = true;
     setStatus("Saving to cloud…");
     try {
@@ -58,7 +95,11 @@ export function useWorkspace() {
       if (generation !== epoch.current) return;
       if (error) throw error;
       version.current = Number(data);
-      dirty.current = stateRef.current !== snapshot;
+      dirty.current = stateRef.current !== source;
+      if (!dirty.current && snapshot !== source) {
+        stateRef.current = snapshot;
+        setState(snapshot);
+      }
       persist();
       setError("");
       setStatus(dirty.current ? "Changes pending" : "Saved to cloud · " + new Date().toLocaleString());
@@ -98,7 +139,9 @@ export function useWorkspace() {
       } else
         setError(
           "Cloud save failed. Your changes are backed up in this browser. " +
-            message,
+            ((message.includes("invalid_document") || message.includes("workspace_too_large"))
+              ? describeRejectedDocument(snapshot)
+              : message),
         );
       if (dirty.current) setStatus("Saved locally · cloud pending");
     } finally {

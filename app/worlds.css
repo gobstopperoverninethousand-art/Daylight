@@ -1,0 +1,659 @@
+html[data-experience="lanternwick"] {
+  --world: #243557;
+  --accent: #ffe598;
+  --desk: #eee9d9;
+}
+html[data-experience="glasshouse"] {
+  --world: #193329;
+  --accent: #cedda5;
+  --desk: #ebeee3;
+}
+html[data-experience="bottle"] {
+  --world: #344e55;
+  --accent: #f0d49c;
+  --desk: #e6e3cf;
+}
+html[data-experience="pantheon"] {
+  --world: #4b4147;
+  --accent: #e7cebb;
+  --desk: #f0e8e4;
+}
+html[data-experience="radio"] {
+  --world: #302832;
+  --accent: #ffaf7d;
+  --desk: #ece3d8;
+}
+html[data-experience="darkroom"] {
+  --world: #271a21;
+  --accent: #f9a484;
+  --desk: #eee0d9;
+}
+:root .art-shell:has(.world-nav) {
+  background: var(--desk);
+  --green: var(--world);
+  --green-dark: var(--world);
+}
+:root .world-nav,
+:root .living-world header,
+:root .living-world footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+:root .world-nav strong {
+  font:
+    600 19px Fraunces,
+    Georgia,
+    serif;
+}
+:root .world-nav select {
+  width: auto;
+}
+:root .world-nav img {
+  width: 36px;
+  height: 36px;
+}
+:root .living-world {
+  background: var(--world);
+  color: #fff6df;
+  padding: clamp(16px, 3vw, 46px);
+  min-width: 0;
+  isolation: isolate;
+  overflow: hidden;
+}
+:root .living-world header {
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+:root .living-world h1,
+:root .living-world h2,
+:root .living-world h3 {
+  color: inherit;
+  margin: 0;
+}
+:root .living-world h1 {
+  font:
+    500 clamp(34px, 5.8vw, 84px)/1 Fraunces,
+    Georgia,
+    serif;
+  letter-spacing: -0.05em;
+}
+:root .living-world h2 {
+  font:
+    500 clamp(22px, 3vw, 42px)/1.12 Fraunces,
+    Georgia,
+    serif;
+  margin: 8px 0;
+}
+:root .living-world header label {
+  display: grid;
+  gap: 4px;
+  color: var(--accent);
+  font:
+    11px "JetBrains Mono",
+    monospace;
+}
+:root .living-world input,
+:root .living-world select {
+  background: #fff8e9;
+  color: #272b29;
+  width: auto;
+  max-width: 100%;
+}
+:root .living-world button,
+:root .living-world summary {
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  color: inherit;
+  padding: 9px 13px;
+  cursor: pointer;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+:root .living-world button:hover,
+:root .living-world button:focus-visible {
+  background: #ffffff20;
+}
+:root .living-world button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--world);
+}
+:root .living-world footer {
+  border-top: 1px solid #ffffff55;
+  margin-top: 24px;
+  padding-top: 15px;
+}
+:root .world-credits {
+  font-size: 11px;
+  margin-top: 13px;
+}
+:root .world-credits a {
+  color: inherit;
+  text-decoration: underline;
+}
+:root .world-credits summary {
+  width: fit-content;
+  border: 0;
+  padding: 2px;
+}
+:root .world-sprite {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+:root .world-evidence {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+:root .village {
+  display: flex;
+  align-items: end;
+  gap: 15px;
+  overflow-x: auto;
+  min-height: 290px;
+  padding: 65px 22px 35px;
+  background:
+    linear-gradient(
+      #182c5677,
+      #17295066 68%,
+      #575962 69%,
+      #2c2933 74%,
+      #564235 75%
+    ),
+    url("/art/starry-night.jpg") center 40% / cover;
+  border: 4px double #d9c7a5;
+}
+:root .village button {
+  min-width: 130px;
+  max-width: 215px;
+  display: grid;
+  justify-items: center;
+  background: #24304cf2;
+  position: relative;
+  flex: none;
+}
+:root .village img {
+  height: 88px;
+  width: 100px;
+  margin-top: -42px;
+  filter: drop-shadow(3px 4px 0 #172031);
+}
+:root .village button[aria-pressed="true"]:after {
+  content: "";
+  position: absolute;
+  right: 8px;
+  top: -10px;
+  width: 10px;
+  height: 15px;
+  background: #ffda72;
+  box-shadow: 0 0 14px #ffdb67;
+  border: 2px solid #695126;
+}
+:root .town-window {
+  margin: 14px 0;
+}
+:root .conservatory,
+.rigging,
+.sculpture-hall,
+.receiver {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: clamp(12px, 3vw, 44px);
+  align-items: start;
+}
+:root .cuttings,
+:root .trellis,
+:root .playlist,
+:root .sculpture-hall article {
+  display: grid;
+  gap: 8px;
+}
+:root .cuttings button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+:root .cuttings img {
+  width: 36px;
+  height: 36px;
+}
+:root .trellis {
+  padding: 24px;
+  min-height: 310px;
+  border: 4px double #80a68d;
+  border-radius: 45% 45% 2px 2px / 44px 44px 2px 2px;
+  background:
+    repeating-linear-gradient(55deg, transparent 0 39px, #89a38633 40px 42px),
+    repeating-linear-gradient(-55deg, transparent 0 39px, #89a38633 40px 42px),
+    #264b3a;
+}
+:root .trellis button {
+  background: #163326;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-width: 0 0 2px;
+  border-color: #bcaa79;
+}
+:root .trellis img {
+  width: 32px;
+  height: 32px;
+}
+:root .rigging {
+  background:
+    linear-gradient(90deg, #fff2d128, #eee2b9 42%),
+    url("/art/kanagawa.jpg") left center/cover;
+  color: #253e43;
+  padding: 25px;
+  border: 5px double #8a6c46;
+  align-items: center;
+}
+:root .rigging > .world-sprite {
+  width: 80%;
+  height: auto;
+  filter: drop-shadow(2px 7px 2px #27393480);
+}
+:root .rigging label,
+:root .rigging input {
+  display: block;
+  width: 100%;
+}
+:root .rope {
+  height: 8px;
+  border-radius: 6px;
+  background: repeating-linear-gradient(55deg, #99672d 0 4px, #e7c67f 5px 7px);
+  margin: 16px 0;
+}
+:root .rigging details button {
+  background: #fff5da;
+  margin: 4px;
+}
+:root .plinth {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  background: radial-gradient(ellipse at 50% 30%, #c3ad9f88, transparent 64%);
+}
+:root .plinth img {
+  width: min(230px, 70%);
+  height: auto;
+  filter: grayscale(0.7) sepia(0.24) drop-shadow(6px 12px 3px #231b26);
+}
+:root .sculpture-hall article {
+  padding: 20px;
+  border-block: 4px double #c7b8ad;
+}
+:root .radio-face {
+  padding: 24px;
+  color: #ffc994;
+  background: repeating-linear-gradient(0deg, #1b1a23 0 3px, #352d36 4px 6px);
+  border: 6px ridge #8b7364;
+  border-radius: 28px;
+}
+:root .radio-face img {
+  width: 110px;
+  height: 110px;
+}
+:root .dial {
+  margin: 22px 0 0;
+  height: 44px;
+  border: 4px inset #877562;
+  background: repeating-linear-gradient(90deg, #d8bc8e 0 7px, #725338 8px 9px);
+  position: relative;
+}
+:root .dial i {
+  position: absolute;
+  inset-block: 0;
+  width: 4px;
+  background: #ac3726;
+}
+:root .playlist button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-width: 0 0 1px;
+}
+:root .lab {
+  padding: 22px;
+  background: radial-gradient(ellipse at 10% 0%, #923d37, #291c23 65%);
+  border: 4px inset #76514d;
+}
+:root .lab-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+:root .film {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+:root .film article {
+  background: #f0d5b0;
+  color: #301e20;
+  padding: 16px;
+  border-block: 8px dotted #453439;
+  display: grid;
+  gap: 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root .living-world button {
+    transition:
+      background 0.18s,
+      transform 0.18s;
+  }
+  :root .living-world button:active {
+    transform: translateY(2px);
+  }
+  :root .rope,
+  :root .dial i {
+    transition:
+      width 0.3s ease,
+      left 0.45s ease;
+  }
+  :root .film article {
+    animation: develop 0.8s var(--delay) backwards;
+  }
+  :root .town-window,
+  :root .sculpture-hall article,
+  :root .playlist {
+    animation: world-arrive 0.35s ease-out;
+  }
+  :root .rigging > .world-sprite {
+    animation: bottle-roll 6s ease-in-out infinite alternate;
+  }
+  :root .trellis button:not(:disabled) img {
+    animation: leaf-rise 0.6s ease-out;
+  }
+  @keyframes develop {
+    from {
+      filter: contrast(0.1) sepia(1);
+      opacity: 0.15;
+    }
+    to {
+      filter: none;
+      opacity: 1;
+    }
+  }
+  @keyframes world-arrive {
+    from {
+      opacity: 0.2;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes leaf-rise {
+    from {
+      transform: scale(0.55) rotate(-35deg);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes bottle-roll {
+    from {
+      transform: rotate(-3deg) translateY(2px);
+    }
+    to {
+      transform: rotate(3deg) translateY(-3px);
+    }
+  }
+}
+@media (max-width: 700px) {
+  :root .conservatory,
+  :root .rigging,
+  :root .sculpture-hall,
+  :root .receiver {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root .rigging > .world-sprite,
+  :root .plinth img {
+    height: 95px;
+    width: 100%;
+  }
+  :root .world-nav strong {
+    font-size: 16px;
+  }
+}
+:root .living-world {
+  --scenery: none;
+  background:
+    linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--world) 96%, transparent),
+      color-mix(in srgb, var(--world) 66%, transparent)
+    ),
+    var(--scenery) center/cover,
+    var(--world);
+}
+:root .living-world header {
+  min-height: clamp(112px, 14vw, 190px);
+  padding: clamp(14px, 3vw, 40px);
+  margin: -1px -1px 20px;
+  border: 1px solid #fff4;
+  background:
+    linear-gradient(90deg, #101414be, transparent 72%),
+    var(--scenery) center 45% / cover;
+  align-content: center;
+  text-shadow: 0 2px 8px #000b;
+}
+:root .living-world header input {
+  text-shadow: none;
+}
+:root .lanternwick {
+  --scenery: url("/art/worlds/lanternwick.jpg");
+}
+:root .glasshouse {
+  --scenery: url("/art/worlds/glasshouse.jpg");
+}
+:root .bottle {
+  --scenery: url("/art/worlds/bottle.jpg");
+}
+:root .pantheon {
+  --scenery: url("/art/worlds/pantheon.jpg");
+}
+:root .radio {
+  --scenery: url("/art/worlds/radio.jpg");
+}
+:root .darkroom {
+  --scenery: url("/art/worlds/darkroom.jpg");
+}
+:root .living-world header h1 {
+  max-width: 16ch;
+}
+:root .archive-shelves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 24px;
+}
+:root .archive-shelves nav {
+  max-height: 50vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+:root .archive-shelves nav button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+:root .archive-shelves nav img {
+  width: 32px;
+  height: 32px;
+}
+:root .archive-shelves article {
+  padding: 25px;
+  background: #f7efdf;
+  color: #322d2a;
+  align-self: start;
+  border-top: 6px double currentColor;
+}
+:root .radio .archive-shelves article,
+:root .darkroom .archive-shelves article {
+  background: #281c1c;
+  color: var(--accent);
+  font-family: monospace;
+}
+:root .glasshouse .archive-shelves article {
+  border-radius: 44px 4px 44px 4px;
+}
+:root .pantheon .archive-shelves article {
+  box-shadow:
+    4px 6px #b7a79b,
+    8px 12px #89796d;
+}
+:root .village button[aria-pressed="true"]:after {
+  view-transition-name: street-lantern;
+}
+:root .cuttings button[aria-pressed="true"] img {
+  view-transition-name: selected-cutting;
+}
+@media (max-width: 640px) {
+  :root .archive-shelves {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root .archive-shelves nav {
+    max-height: 26vh;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(street-lantern),
+  ::view-transition-group(selected-cutting) {
+    animation-duration: 0.45s;
+    animation-timing-function: cubic-bezier(0.23, 0.8, 0.28, 1);
+  }
+}
+:root .marble-study {
+  width: min(280px, 100%);
+  aspect-ratio: 1;
+  border-radius: 50% 50% 2% 2%;
+  background: url("/art/worlds/pantheon.jpg") 85% 49% / auto 120%;
+  border: 3px double #e9d6bc;
+  box-shadow:
+    0 10px 0 -4px #b69e8a,
+    0 17px 0 -6px #72666b;
+}
+:root .restored-pieces {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  margin-top: 12px;
+}
+:root .restored-pieces span {
+  width: 16px;
+  background: #827275;
+  transform: skew(-14deg);
+}
+:root .restored-pieces span[data-restored="true"] {
+  background: #f6d17c;
+}
+:root .conservatory {
+  background:
+    linear-gradient(90deg, #132e27df, #18362955),
+    var(--scenery) center/cover;
+  padding: clamp(12px, 2.2vw, 32px);
+}
+:root .conservatory .cuttings button {
+  background: #193a30df;
+}
+:root .conservatory .cuttings button[aria-pressed="true"] {
+  background: var(--accent);
+}
+:root .lanternwick:not(.world-archive) header {
+  min-height: 72px;
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+:root .village {
+  background:
+    linear-gradient(transparent 70%, #272c3b 91%, #575048 92%),
+    url("/art/worlds/lanternwick.jpg") 62% center/cover;
+  min-height: clamp(280px, 28vw, 430px);
+}
+:root .village-gap {
+  border-style: dashed !important;
+}
+:root .lanternwick {
+  background:
+    linear-gradient(#1c2e47e8, #212f45ec),
+    url("/art/starry-night.jpg") center/cover;
+}
+:root .next-exposures {
+  margin-top: 12px;
+}
+:root .next-exposures button {
+  margin: 6px;
+}
+:root .art-shell:has(.world-nav) dialog[open] {
+  border: 3px double var(--world);
+  background: var(--desk);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root .marble-study {
+    animation: restore 0.65s ease-out both;
+  }
+  :root .art-shell:has(.world-nav) dialog[open] {
+    animation: world-arrive 0.18s ease-out;
+  }
+  @keyframes restore {
+    from {
+      filter: grayscale(1) contrast(0.7);
+      transform: perspective(700px) rotateY(9deg);
+    }
+    to {
+      filter: none;
+      transform: none;
+    }
+  }
+}
+html:root .art-shell:has(.world-nav) .main-shell {
+  width: 100%;
+  margin-left: 0;
+}
+html:root .living-world :is(p, small) {
+  color: inherit;
+}
+html:root .living-world header label {
+  background: #172126d9;
+  border-radius: 5px;
+  padding: 6px 10px;
+  color: #fff4dc;
+}
+:root .world-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 4px 8px;
+}
+:root .world-picker button {
+  min-height: 68px;
+  display: flex;
+  align-items: end;
+  text-align: left;
+  padding: 8px;
+  background-size: cover;
+  background-position: center;
+  color: white;
+  font:
+    600 13px "DM Sans",
+    sans-serif;
+  border: 1px solid #746f61;
+  border-radius: 4px;
+  text-shadow: 0 1px 3px #000;
+}
+:root .world-picker button[aria-checked="true"] {
+  outline: 2px solid var(--green);
+  outline-offset: -3px;
+}

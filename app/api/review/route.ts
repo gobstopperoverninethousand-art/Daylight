@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
           .max(3)
           .optional(),
       })
-      .parse(await readBody(req));
+      .parse(await readBody(req, 10_100_000));
     await limited(
       user.id,
       data.mode === "overview" ? "ai-review-overview" : "ai-review",

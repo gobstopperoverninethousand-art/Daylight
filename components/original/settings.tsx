@@ -45,6 +45,7 @@ export function download(name: string, data: unknown) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export function Settings({
+  studio = false,
   workspace,
   health,
   api,
@@ -52,6 +53,7 @@ export function Settings({
   busy,
   notify,
 }: {
+  studio?: boolean;
   workspace: ReturnType<typeof useWorkspace>;
   health: Health | null;
   api: (path: string, body?: unknown, method?: string) => Promise<any>;
@@ -59,6 +61,7 @@ export function Settings({
   busy: boolean;
   notify: (s: string) => void;
 }) {
+  const [topic,setTopic] = useState("Working hours");
   const { state, update, auth, mode } = workspace;
   const [message, setMessage] = useState(""),
     [error, setError] = useState(""),
@@ -109,8 +112,33 @@ export function Settings({
         title="A few thoughtful settings."
         subtitle="Your availability, your connections, and a copy of your work."
       />
-      <div className="settings-grid">
-        <section className="panel">
+      {studio && <label className="studio-topic">Settings for <select value={topic} onChange={e => setTopic(e.target.value)}>{["Working hours","Account","Google Calendar","AI assessments","Backups","Change history","Original navigation"].map(t => <option key={t}>{t}</option>)}</select></label>}
+      <div className={studio ? "studio-settings" : "settings-grid"}>
+        <section hidden={studio && topic !== "Original navigation"} className="panel">
+          <div className="settings-heading">
+            <Sunrise size={20} />
+            <h2>Navigation</h2>
+          </div>
+          <Field label="Navigation position">
+            <select
+              value={state.settings.originalNavigation}
+              onChange={(e) => {
+                const position = e.target.value as "sidebar" | "top";
+                update((s) => {
+                  s.settings.originalNavigation = position;
+                });
+              }}
+            >
+              <option value="sidebar">Left sidebar</option>
+              <option value="top">Top navigation</option>
+            </select>
+          </Field>
+          <p className="muted">
+            Choose where navigation appears in Daylight Original. On smaller
+            screens, navigation opens from the menu button.
+          </p>
+        </section>
+        <section hidden={studio && topic !== "Working hours"} className="panel">
           <div className="settings-heading">
             <Sunrise size={20} />
             <h2>Your planning defaults</h2>
@@ -227,7 +255,7 @@ export function Settings({
           </form>
         </section>
         <div className="settings-stack">
-          <section className="panel">
+          <section hidden={studio && topic !== "Account"} className="panel">
             <div className="settings-heading">
               <Database size={19} />
               <h2>Workspace & account</h2>
@@ -328,7 +356,7 @@ export function Settings({
                 : "Add Supabase settings to .env.local to enable cloud persistence."}
             </small>
           </section>
-          <section className="panel">
+          <section hidden={studio && topic !== "Google Calendar"} className="panel">
             <div className="settings-heading">
               <Link2 size={19} />
               <h2>Google Calendar</h2>
@@ -506,7 +534,7 @@ export function Settings({
               conflicting event times in Google and Daylight before retrying.
             </p>
           </section>
-          <section className="panel">
+          <section hidden={studio && topic !== "AI assessments"} className="panel">
             <div className="settings-heading">
               <Sparkles size={19} />
               <h2>AI assessments</h2>
@@ -576,7 +604,7 @@ export function Settings({
             </small>
           </section>
         </div>
-        <section className="panel backup-panel">
+        <section hidden={studio && topic !== "Backups"} className="panel backup-panel">
           <div className="settings-heading">
             <ShieldCheck size={20} />
             <h2>Your work belongs to you</h2>
@@ -607,8 +635,8 @@ export function Settings({
                   const file = e.target.files?.[0];
                   if (!file) return;
                   try {
-                    if (file.size > 5_000_000)
-                      throw new Error("Backup exceeds the 5 MB import limit.");
+                    if (file.size > 10_100_000)
+                      throw new Error("Backup exceeds the 10.1 MB import limit.");
                     const raw = JSON.parse(await file.text()),
                       imported = validateReferences(
                         stateSchema.parse(raw.state || raw),
@@ -662,7 +690,7 @@ export function Settings({
             server.
           </small>
         </section>
-        <section className="panel">
+        <section hidden={studio && topic !== "Change history"} className="panel">
           <div className="settings-heading">
             <Check size={19} />
             <h2>Recent record changes</h2>

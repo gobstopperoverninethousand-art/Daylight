@@ -1,4 +1,4 @@
-html[data-experience="original"] {
+html:is([data-experience="original"], [data-experience="tides"], [data-experience="theatre"], [data-experience="lanternwick"], [data-experience="glasshouse"], [data-experience="bottle"], [data-experience="pantheon"], [data-experience="radio"], [data-experience="darkroom"]) {
 & {
   --bg: #f8f9f5;
   --paper: #fff;
@@ -4247,6 +4247,116 @@ button.plain {
     display: block;
   }
 }
+}
+
+html:is([data-experience="original"], [data-experience="tides"], [data-experience="theatre"], [data-experience="lanternwick"], [data-experience="glasshouse"], [data-experience="bottle"], [data-experience="pantheon"], [data-experience="radio"], [data-experience="darkroom"]) {
+  .sidebar-brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .sidebar-brand-row .brand {
+    padding: 0;
+    font-size: 26px;
+    gap: 4px;
+  }
+  .sidebar-collapse {
+    flex-shrink: 0;
+  }
+  @media (min-width: 701px) {
+    .original-sidebar-collapsed.original-navigation-sidebar {
+      .sidebar {
+        width: 72px;
+        padding: 24px 12px 0;
+      }
+      .sidebar-brand-row {
+        flex-direction: column;
+        gap: 16px;
+      }
+      .brand-name,
+      .workspace-switch > span:nth-child(2),
+      .workspace-switch > svg,
+      .nav-label,
+      .nav-item > span,
+      .storage-status > span:not(.status-dot) {
+        display: none;
+      }
+      .workspace-switch {
+        justify-content: center;
+        padding: 8px 0;
+        margin: 22px 0;
+      }
+      .nav-item,
+      .sidebar-bottom .nav-item {
+        justify-content: center;
+        padding: 10px;
+      }
+      .storage-status {
+        justify-content: center;
+        padding: 0;
+      }
+      .main-shell {
+        margin-left: 72px;
+        width: calc(100% - 72px);
+      }
+      .toast {
+        left: calc(50% + 36px);
+      }
+    }
+    .original-navigation-top {
+      flex-direction: column;
+      .sidebar {
+        position: sticky;
+        inset: 0 0 auto;
+        width: 100%;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 20px;
+        padding: 12px 24px;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .sidebar-collapse,
+      .nav-label,
+      .storage-status {
+        display: none;
+      }
+      .workspace-switch {
+        margin: 0;
+        padding: 6px 9px;
+      }
+      .sidebar nav {
+        flex-direction: row;
+        flex: 1;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .nav-item {
+        width: auto;
+        white-space: nowrap;
+        gap: 7px;
+        padding: 8px 10px;
+      }
+      .sidebar-bottom {
+        margin: 0;
+        padding: 0;
+      }
+      .main-shell {
+        margin-left: 0;
+        width: 100%;
+      }
+      .toast {
+        left: 50%;
+      }
+    }
+  }
+  @media (max-width: 700px) {
+    .sidebar-collapse {
+      display: none;
+    }
+  }
 }
 
 @keyframes spin {

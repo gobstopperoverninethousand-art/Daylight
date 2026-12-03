@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     await limited(user.id, "ai-project", 10);
     const body = z
       .object({ state: stateSchema, projectId: z.string() })
-      .parse(await readBody(req));
+      .parse(await readBody(req, 10_100_000));
     validateReferences(body.state);
     const project = body.state.projects.find((p) => p.id === body.projectId);
     if (!project) throw new HttpError("Project not found.", 404);

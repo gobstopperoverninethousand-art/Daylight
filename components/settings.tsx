@@ -607,8 +607,8 @@ export function Settings({
                   const file = e.target.files?.[0];
                   if (!file) return;
                   try {
-                    if (file.size > 5_000_000)
-                      throw new Error("Backup exceeds the 5 MB import limit.");
+                    if (file.size > 10_100_000)
+                      throw new Error("Backup exceeds the 10.1 MB import limit.");
                     const raw = JSON.parse(await file.text()),
                       imported = validateReferences(
                         stateSchema.parse(raw.state || raw),
