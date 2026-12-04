@@ -1,4 +1,5 @@
 "use client";
+import { ProjectProgressButton } from "./commitment-progress-history";
 import { useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -96,7 +97,7 @@ export type WildWorkProps = {
 };
 
 export type WildProjectsProps = WildWorkProps & {
-  propose: (id: string) => void;
+  propose: (id: string, range?: "3-4" | "5-6" | "7-8") => void;
   proposeTasks: (id: string, milestoneId: string) => void;
   busy: boolean;
   aiReady: boolean;
@@ -1301,6 +1302,9 @@ export function WildProjectsView(props: WildProjectsProps) {
   const [archived, setArchived] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [taskMilestone, setTaskMilestone] = useState("");
+  const [milestoneRange, setMilestoneRange] = useState<
+    "3-4" | "5-6" | "7-8"
+  >("5-6");
 
   const visibleProjects = state.projects.filter(
     (p) => (p.status === "completed") === archived,
@@ -1367,6 +1371,7 @@ export function WildProjectsView(props: WildProjectsProps) {
             >
               Edit project
             </button>
+            <ProjectProgressButton state={state} project={p} />
             <button
               type="button"
               className="button secondary small"
@@ -1498,11 +1503,28 @@ export function WildProjectsView(props: WildProjectsProps) {
                 <Sparkles size={15} />
                 <strong>AI Milestone &amp; Task Proposals</strong>
               </div>
+              <Field
+                label="Milestone count per request"
+                hint="During refinement, Gemini may suggest fewer if the plan has no justified gaps."
+              >
+                <select
+                  value={milestoneRange}
+                  onChange={(e) =>
+                    setMilestoneRange(
+                      e.target.value as "3-4" | "5-6" | "7-8",
+                    )
+                  }
+                >
+                  <option value="3-4">3–4 milestones</option>
+                  <option value="5-6">5–6 milestones (recommended)</option>
+                  <option value="7-8">7–8 milestones</option>
+                </select>
+              </Field>
               <button
                 type="button"
                 className="button secondary small"
                 disabled={busy || !aiReady}
-                onClick={() => propose(p.id)}
+                onClick={() => propose(p.id, milestoneRange)}
               >
                 {busy ? "Working…" : "Propose milestones"}
               </button>

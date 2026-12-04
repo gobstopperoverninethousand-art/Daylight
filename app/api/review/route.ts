@@ -1,3 +1,4 @@
+import { COMMITMENT_EVIDENCE_RULES } from "@/lib/server/commitment-evidence-rules";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { stateSchema, daySchema, validateReferences } from "@/lib/model";
@@ -9,8 +10,8 @@ import {
 } from "@/lib/progress-update";
 import { commitmentHistory } from "@/lib/commitment-context";
 export const maxDuration = 120;
-export const PROGRESS_PROMPT = `Clean up the user's open-ended progress account without changing its meaning. You are a smart updater, not a pacing assessor. Preserve all material accomplishments, unfinished work, quality, difficulty, estimates, blockers, dependencies, postponements and reasons, uncertainty, future constraints and miscellaneous context. Every factual claim requires user-reported or recorded evidence; absence remains unknown for ALL categories. Never invent completion, pace or effort. A completed session is not a completed task. Keep the assigned report date distinct from submission time. Prior history supplies identity/context only; do not copy earlier progress into this day's account.
-Return JSON {overview:string,questions:string[],updates:[{keys:string[],note:string}]}. Each updates entry is a visually separate, complete cleaned portion of the account. Preserve every material detail across these entries, including unassigned miscellaneous context. overview is a separate cohesive paragraph giving today's overall deadline/milestone/project progress; it saves ONLY to daily and weekly reports, never record histories. Generate the overview from the update sections. Ask up to THREE DISTINCT material questions about unclear meaning or destinations; ask none if unnecessary. Each update contains the relevant detailed portion and all relevant keys from destinations. Use an empty keys array when uncertain; never guess an ambiguous destination. Include relevant task/milestone/deadline/project connections; one section may have multiple keys so all destinations receive the same final edited text. Do not alter dates, task status or estimates. The user will edit the interpretation, update text and dropdown destinations before saving. No information is saved until confirmation. If given a revised interpretation and follow-up answers, incorporate those corrections and return a new draft for verification; do not invent new questions beyond the original three. Examples: PCB placement/routing comments map to the PCB milestone of Robotics; distinguish PCB #1 from PCB #2. Unrelated biology comments map to biology. Unknown scope stays uncertain. Preserve open-ended detail without forcing categories.`;
+export const PROGRESS_PROMPT = COMMITMENT_EVIDENCE_RULES + `Clean up the user's open-ended progress account without changing its meaning. You are a smart updater, not a pacing assessor. Preserve all material accomplishments, unfinished work, quality, difficulty, estimates, blockers, dependencies, postponements and reasons, uncertainty, future constraints and miscellaneous context. Every factual claim requires user-reported or recorded evidence; absence remains unknown for ALL categories. Never invent completion, pace or effort. A completed session is not a completed task. Keep the assigned report date distinct from submission time. Prior history supplies identity/context only; do not copy earlier progress into this day's account.
+Return JSON {overview:string,questions:string[],updates:[{keys:string[],note:string}]}. Each updates entry is a visually separate, complete cleaned portion of the account. Preserve every material detail across these entries, including unassigned miscellaneous context. overview is a separate cohesive paragraph giving today's overall deadline/milestone/project progress; it saves ONLY to daily and weekly reports, never record histories. Generate the overview from the update sections. Ask up to THREE DISTINCT material questions about unclear meaning or destinations; ask none if unnecessary. Each update contains the relevant detailed portion and all relevant keys from destinations. Use an empty keys array when uncertain; never guess an ambiguous destination. Include relevant milestone/deadline/project connections; task cards are not separate progress destinations; one section may have multiple keys so all destinations receive the same final edited text. Do not alter dates, task status or estimates. The user will edit the interpretation, update text and dropdown destinations before saving. No information is saved until confirmation. If given a revised interpretation and follow-up answers, incorporate those corrections and return a new draft for verification; do not invent new questions beyond the original three. Examples: PCB placement/routing comments map to the PCB milestone of Robotics; distinguish PCB #1 from PCB #2. Unrelated biology comments map to biology. Unknown scope stays uncertain. Preserve open-ended detail without forcing categories.`;
 export async function POST(req: NextRequest) {
   try {
     const user = await requireUser(req);
@@ -76,6 +77,14 @@ export async function POST(req: NextRequest) {
       await callAI(PROGRESS_PROMPT, {
         assigned_report_date: data.date,
         destinations,
+        closed_commitments: data.state.deletedCommitments,
+        current_commitments: {
+          deadlines: data.state.deadlines.filter(d => keys.has("deadline:" + d.id)),
+          projects: data.state.projects.map(p => ({
+            id: p.id, title: p.title, outcome: p.outcome, notes: p.notes,
+            milestones: p.milestones.filter(m => keys.has("milestone:" + m.id)),
+          })),
+        },
         account: data.confirmedInterpretation ?? data.accomplishment,
         focus: data.focus,
         blocker: data.blocker,

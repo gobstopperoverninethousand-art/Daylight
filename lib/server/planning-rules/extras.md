@@ -69,3 +69,6 @@ Answer the explicit request for worthwhile extra work. Serious delay risk is unn
 - Latest candidate report several days old: use it, not a newer unrelated report.
 - Main request only: no extras.
 - Separate button pressed: generate optional bank using flexible criteria.
+
+## Commitment identity and deleted history
+Milestone/deadline IDs identify durable progress; task cards are replaceable actions. Deleting or expiring a task does not erase confirmed parent progress or establish completion. Explicitly deleted milestones/deadlines remain historical and must not be revived or matched to a new commitment by name. Calendar absence alone does not establish deletion. A rename retains history; current scope and confirmed changes determine which older accomplishments still apply. Changed scope is not automatically completed by an older completion report. Entirely different work uses a new ID, without automatic history transfer. Do not automatically change IDs, statuses or reports. Overdue active commitments remain valid progress destinations.

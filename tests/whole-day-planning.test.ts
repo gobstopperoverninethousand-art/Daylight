@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { emptyState } from "../lib/model";
+import { wholeDayPlanningSnapshot } from "../lib/whole-day-planning";
+import { makeSnapshot } from "../lib/engine";
+
+test("to-do capacity uses the whole local day even at 11:30pm; other snapshots retain elapsed-time handling", () => {
+  const s = emptyState();
+  s.settings.timezone = "America/New_York";
+  s.settings.horizon = 1;
+  s.settings.workDays = [0,1,2,3,4,5,6];
+  s.settings.workStart = "09:00";
+  s.settings.workEnd = "18:00";
+  s.settings.lastSync = "2026-12-03T12:00:00Z";
+  s.deadlines.push({id: "d", title: "Assignment", date: "2026-12-03", time: "17:00", status: "active", projectId: null, notes: ""});
+  s.tasks.push({id: "t", title: "Assignment", deadlineId: "d", projectId: null, milestoneId: null, estimate: 60, remaining: 60, importance: "normal", status: "active", notes: "", createdAt: "2026-12-03T12:00:00Z", completedAt: null});
+  s.events.push({id: "block", calendarId: "primary", title: "Morning appointment", start: "2026-12-03T15:00:00Z", end: "2026-12-03T16:00:00Z", allDay: false, free: false, holiday: false});
+  const morning = new Date("2026-12-03T13:00:00Z");
+  const late = new Date("2026-12-04T04:30:00Z");
+  const a = wholeDayPlanningSnapshot(s, "2026-12-03", morning);
+  const b = wholeDayPlanningSnapshot(s, "2026-12-03", late);
+  assert.deepEqual(b.tasks, a.tasks);
+  assert.deepEqual(b.competing_deadlines, a.competing_deadlines);
+  assert.deepEqual(b.availability, a.availability);
+  assert.equal(b.tasks[0].available_minutes, 420);
+  assert.equal(b.availability.free_minutes, 480);
+  assert.equal(b.generated_at, late.toISOString());
+  assert.equal(makeSnapshot(s, "2026-12-03", "", "", "", late).tasks[0].available_minutes, 0);
+  s.settings.lastSync = "2026-12-03T04:00:00Z";
+  assert.equal(wholeDayPlanningSnapshot(s, "2026-12-03", late).calendar_stale, true);
+  s.tasks[0].status = "completed";
+  assert.equal(wholeDayPlanningSnapshot(s, "2026-12-03", late).tasks.length, 0);
+});

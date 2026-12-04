@@ -1,3 +1,4 @@
+import { taskHasClosedCommitment } from "./commitment-lifecycle";
 import { deadlineEntries } from "./deadlines";
 import { addDays, type State } from "./model";
 
@@ -19,6 +20,7 @@ export function commitmentHistory(state: State) {
     }
     for (const task of state.tasks) {
       if (
+        !taskHasClosedCommitment(state, task) && (
         (entry.kind === "deadline" && task.deadlineId === entry.id) ||
         (entry.kind === "milestone" && task.milestoneId === entry.id) ||
         (entry.kind === "project" &&
@@ -28,7 +30,7 @@ export function commitmentHistory(state: State) {
                 deadline.id === task.deadlineId &&
                 deadline.projectId === entry.id,
             )))
-      )
+      ))
         related.add("task:" + task.id);
     }
     const updates = [...state.reviews]
@@ -78,6 +80,7 @@ export function commitmentHistory(state: State) {
       const task = taskById.get(session.taskId);
       if (
         !task ||
+        taskHasClosedCommitment(state, task) ||
         (session.outcome === "pending" &&
           !session.note &&
           !session.focus &&

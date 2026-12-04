@@ -32,6 +32,7 @@ export function planningContext(state: State, candidates: Task[], today = worksp
     );
     return {
       taskId: task.id,
+      generated_task: !!task.aiTodoDate,
       records: [
         task.title,
         task.notes,
@@ -49,6 +50,7 @@ export function planningContext(state: State, candidates: Task[], today = worksp
     };
   });
   return {
+    closed_commitments: state.deletedCommitments,
     commitment_history: history.map((entry) => ({
       ...entry,
       updates: entry.updates.map((update) => ({
@@ -90,41 +92,6 @@ export function planningContext(state: State, candidates: Task[], today = worksp
     })),
     source_tasks: candidates.filter((task) => task.status === "active"),
     source_records: sourceRecords,
-    prior_commitment_dates: state.aiRuns.flatMap((run) => {
-      if (
-        run.kind !== "priorities" ||
-        !Array.isArray(run.snapshot.open_commitments)
-      )
-        return [];
-      return run.snapshot.open_commitments
-        .filter((item) => item && activeKeys.has(`${item.kind}:${item.id}`))
-        .map((item) => ({
-          recordedAt: run.createdAt,
-          commitment: `${item.kind}:${item.id}`,
-          date: item.date,
-          time: item.time,
-        }));
-    }),
-    prior_decisions: state.aiRuns.flatMap((run) => {
-      if (run.kind !== "priorities" && run.kind !== "extras") return [];
-      if (state.reviews.some((review) => review.createdAt > run.createdAt))
-        return [];
-      const decisions = run.output.decisionMemory;
-      if (!Array.isArray(decisions)) return [];
-      return decisions
-        .filter(
-          (item) =>
-            item &&
-            typeof item.commitment === "string" &&
-            activeKeys.has(item.commitment) &&
-            typeof item.rationale === "string",
-        )
-        .map((item) => ({
-          date: run.createdAt,
-          kind: run.kind,
-          commitment: item.commitment,
-          rationale: item.rationale,
-        }));
-    }),
+    // Past AI recommendations and their snapshots are not progress evidence.
   };
 }

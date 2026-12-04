@@ -1,31 +1,12 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session as AuthSession } from "@supabase/supabase-js";
-import { State, addDays, stateSchema, emptyState, validateReferences } from "./model";
-import { zonedParts } from "./engine";
+import { State, stateSchema, emptyState, validateReferences } from "./model";
+import { persistTodoDisplay } from "./todo-output-storage";
 import { demoState } from "./demo";
 import { browserDb } from "./supabase";
 import { archiveRecoveryCopy, migrateRecoveryCopies } from "./workspace-recovery";
 type Cache = { state: State; version: number; dirty: boolean; stamp: string };
-
-function retainDailyTodoLists(state: State): State {
-  const timezone = state.settings.timezone;
-  const today = zonedParts(new Date().toISOString(), timezone).day;
-  const yesterday = addDays(today, -1);
-  const retained = new Set<string>();
-  const aiRuns = [...state.aiRuns].reverse().filter((run) => {
-    if (run.kind !== "priorities" && run.kind !== "extras") return true;
-    if (!Number.isFinite(Date.parse(run.createdAt))) return false;
-    const day = zonedParts(run.createdAt, timezone).day;
-    if (day !== today && (run.kind !== "priorities" || day !== yesterday))
-      return false;
-    const slot = run.kind + ":" + day;
-    if (retained.has(slot)) return false;
-    retained.add(slot);
-    return true;
-  }).reverse();
-  return aiRuns.length === state.aiRuns.length ? state : { ...state, aiRuns };
-}
 
 function describeRejectedDocument(state: State) {
   const encoder = new TextEncoder();
@@ -63,7 +44,7 @@ export function useWorkspace() {
   const key = () => `daylight:v1:${modeRef.current}`;
   const persist = () => {
     const cache: Cache = {
-      state: stateRef.current,
+      state: persistTodoDisplay(stateRef.current),
       version: version.current,
       dirty: dirty.current,
       stamp: editedAt.current,
@@ -84,7 +65,7 @@ export function useWorkspace() {
     if (!db) return;
     const generation = epoch.current;
     const source = stateRef.current;
-    const snapshot = retainDailyTodoLists(source);
+    const snapshot = persistTodoDisplay(source);
     saving.current = true;
     setStatus("Saving to cloud…");
     try {
@@ -96,10 +77,6 @@ export function useWorkspace() {
       if (error) throw error;
       version.current = Number(data);
       dirty.current = stateRef.current !== source;
-      if (!dirty.current && snapshot !== source) {
-        stateRef.current = snapshot;
-        setState(snapshot);
-      }
       persist();
       setError("");
       setStatus(dirty.current ? "Changes pending" : "Saved to cloud · " + new Date().toLocaleString());
@@ -118,10 +95,10 @@ export function useWorkspace() {
             .single();
           if (generation !== epoch.current) return;
           if (readError) throw readError;
-          const latest = validateReferences(stateSchema.parse(remote.document));
+          const latest = persistTodoDisplay(validateReferences(stateSchema.parse(remote.document)));
           if (Date.parse(editedAt.current) <= Date.parse(remote.updated_at)) {
             const local = stateRef.current;
-            await archiveRecoveryCopy(key(), JSON.stringify({ state: local, version: version.current, stamp: editedAt.current }));
+            await archiveRecoveryCopy(key(), JSON.stringify({ state: persistTodoDisplay(local), version: version.current, stamp: editedAt.current }));
             if (generation !== epoch.current || stateRef.current !== local) return;
             stateRef.current = latest;
             editedAt.current = remote.updated_at;
@@ -176,7 +153,7 @@ export function useWorkspace() {
           const c = JSON.parse(raw);
           cached = {
             ...c,
-            state: validateReferences(stateSchema.parse(c.state)),
+            state: persistTodoDisplay(validateReferences(stateSchema.parse(c.state))),
           };
         }
       } catch {
@@ -202,7 +179,7 @@ export function useWorkspace() {
           if (generation !== epoch.current) return;
           if (error) throw error;
           if (data) {
-            const remote = validateReferences(stateSchema.parse(data.document));
+            const remote = persistTodoDisplay(validateReferences(stateSchema.parse(data.document)));
             if (cached?.dirty && cached.version === data.revision) {
               next = cached.state;
             } else if (
@@ -328,7 +305,7 @@ export function useWorkspace() {
         if (!active || generation !== epoch.current || authRef.current?.user.id !== session.user.id || dirty.current ||
             frozen.current || saving.current || !data || data.revision <= version.current)
           return;
-        const latest = validateReferences(stateSchema.parse(data.document));
+        const latest = persistTodoDisplay(validateReferences(stateSchema.parse(data.document)));
         stateRef.current = latest;
         version.current = data.revision;
         editedAt.current = data.updated_at;
@@ -358,11 +335,11 @@ export function useWorkspace() {
           const incoming = JSON.parse(e.newValue) as Cache;
           if (incoming.version < version.current && authRef.current?.user.id === modeRef.current) return;
           if (dirty.current && Date.parse(editedAt.current) > Date.parse(incoming.stamp)) return;
-          const latest = validateReferences(stateSchema.parse(incoming.state));
+          const latest = persistTodoDisplay(validateReferences(stateSchema.parse(incoming.state)));
           if (dirty.current) {
             const local = stateRef.current;
             const generation = epoch.current;
-            await archiveRecoveryCopy(key(), JSON.stringify({ state: local, version: version.current, stamp: editedAt.current }));
+            await archiveRecoveryCopy(key(), JSON.stringify({ state: persistTodoDisplay(local), version: version.current, stamp: editedAt.current }));
             if (!active || generation !== epoch.current || stateRef.current !== local ||
                 localStorage.getItem(e.key!) !== e.newValue) return;
           }
@@ -457,6 +434,6 @@ export function useWorkspace() {
       return data.session.access_token;
     },
     exportRaw: () =>
-      localStorage.getItem(key()) || JSON.stringify(stateRef.current),
+      localStorage.getItem(key()) || JSON.stringify(persistTodoDisplay(stateRef.current)),
   };
 }

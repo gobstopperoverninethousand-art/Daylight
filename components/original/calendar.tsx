@@ -273,7 +273,7 @@ export function Planner({
   const today = zonedNow.day;
   const scheduled = scheduledTaskIds(state);
   const overridden = googleOverrides(state);
-  const aliases = manualTaskAliases(state.tasks, scheduled);
+  const aliases = manualTaskAliases(state.tasks, new Set(state.sessions.map(session => session.taskId)));
   const recommended = recommendations(state, date).filter(
     ({ task }) => !aliases.has(task.id),
   );

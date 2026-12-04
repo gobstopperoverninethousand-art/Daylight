@@ -18,8 +18,10 @@ import {
   removeProject,
   routineStart,
 } from "@/lib/model";
+import { removeDeadline, removeMilestone } from "@/lib/commitment-lifecycle";
 import { overlap, zonedParts } from "@/lib/engine";
 import { Dialog, Field, DAYS, OUTCOMES } from "./ui";
+import { CommitmentProgressHistory } from "../commitment-progress-history";
 export type EditorState = {
   kind:
     | "task"
@@ -294,7 +296,7 @@ export function Editor({
             outcome: str("outcome") as Session["outcome"],
             actualMinutes: num("actual"),
             focus: (str("sessionFocus") || undefined) as Session["focus"],
-            note: str("note"),
+            note: session?.note ?? "",
             needsReview: session?.needsReview || false,
           };
           const idx = s.sessions.findIndex((x) => x.id === recordId);
@@ -371,21 +373,10 @@ export function Editor({
         }
         if (type === "session")
           s.sessions = s.sessions.filter((x) => x.id !== modal.id);
-        if (type === "deadline") {
-          s.deadlines = s.deadlines.filter((x) => x.id !== modal.id);
-          s.tasks.forEach((t) => {
-            if (t.deadlineId === modal.id) t.deadlineId = null;
-          });
-        }
-        if (type === "milestone") {
-          const p = s.projects.find((p) => p.id === modal.projectId)!;
-          if (p.milestones.some((m) => m.dependsOn.includes(modal.id!)))
-            throw new Error("Remove this milestone from its dependents first.");
-          p.milestones = p.milestones.filter((m) => m.id !== modal.id);
-          s.tasks.forEach((t) => {
-            if (t.milestoneId === modal.id) t.milestoneId = null;
-          });
-        }
+        if (type === "deadline" && !removeDeadline(s, modal.id!))
+          throw new Error("Deadline not found.");
+        if (type === "milestone" && !removeMilestone(s, modal.projectId!, modal.id!))
+          throw new Error("Milestone not found.");
         audit(s, "Removed " + type, modal.id!);
       });
       onClose();
@@ -462,9 +453,7 @@ export function Editor({
                       if (!removeTask(state, historicalTask.id))
                         throw new Error("Task not found.");
                     } else if (deadline) {
-                      state.deadlines = state.deadlines.filter(
-                        (entry) => entry.id !== deadline.id,
-                      );
+                      removeDeadline(state, deadline.id);
                       audit(state, "Deleted past project record", deadline.id);
                     }
                   });
@@ -940,6 +929,13 @@ export function Editor({
         )}
         {type === "milestone" && (
           <>
+            {project && milestone && (
+              <CommitmentProgressHistory
+                state={state}
+                project={project}
+                milestone={milestone}
+              />
+            )}
             <div className="form-grid">
               <Field label="Target date">
                 <input
@@ -1113,19 +1109,10 @@ export function Editor({
                     <option>Distracted</option>
                   </select>
                 </Field>
-                <Field label="What changed? · optional">
-                  <textarea
-                    rows={2}
-                    name="note"
-                    defaultValue={session?.note}
-                    maxLength={4000}
-                  />
-                </Field>
               </>
             ) : (
               <>
                 <input type="hidden" name="outcome" value="pending" />
-                <input type="hidden" name="note" value="" />
               </>
             )}
             <label className="checkbox">

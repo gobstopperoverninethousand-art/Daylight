@@ -46,7 +46,10 @@ export function DailyReviewDialog({
   const destinations = updates.map((update) =>
     progressDestinations(state, date, update.projectId),
   );
-  const source = JSON.stringify({ date, updates });
+  const source = JSON.stringify({
+    date,
+    notes: updates.map((update) => update.note),
+  });
   const [overviewSource, setOverviewSource] = useState("");
   const [overviewError, setOverviewError] = useState("");
   const overviewCurrent = overviewSource === source;
@@ -56,22 +59,22 @@ export function DailyReviewDialog({
     if (!updates.length || updates.some((update) => !update.note.trim()))
       return;
     setBusy(true);
-      try {
-        const result = aiReady
-          ? await api("/api/review", {
-              mode: "overview",
-              state,
-              date,
-              updates,
-            })
-          : { overview: updates.map((update) => update.note.trim()).join(" ") };
-          setInterpretation(result.overview);
-          setOverviewSource(source);
-      } catch (error) {
-        setOverviewError((error as Error).message);
-      } finally {
-        setBusy(false);
-      }
+    try {
+      const result = aiReady
+        ? await api("/api/review", {
+            mode: "overview",
+            state,
+            date,
+            updates,
+          })
+        : { overview: updates.map((update) => update.note.trim()).join(" ") };
+      setInterpretation(result.overview);
+      setOverviewSource(source);
+    } catch (error) {
+      setOverviewError((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
   async function interpret(refine = false) {
     setBusy(true);
@@ -99,12 +102,23 @@ export function DailyReviewDialog({
             }),
           )
         : { overview: raw, questions: [], updates: [{ keys: [], note: raw }] };
-      const organized = result.updates.map((update) => ({
-        ...update,
-        projectId: projectForKeys(state, update.keys),
-      }));
+      const organized = result.updates.map((update) => {
+        const projectId = projectForKeys(state, update.keys);
+        const available = new Set(
+          progressDestinations(state, date, projectId).map(
+            (destination) => destination.key,
+          ),
+        );
+        return {
+          ...update,
+          projectId,
+          keys: update.keys.filter((key) => available.has(key)).slice(0, 1),
+        };
+      });
       setInterpretation(result.overview);
-      setOverviewSource(JSON.stringify({ date, updates: organized }));
+      setOverviewSource(
+        JSON.stringify({ date, notes: organized.map((update) => update.note) }),
+      );
       setUpdates(organized);
       setQuestions(refine ? [] : result.questions);
       setAnswers([]);
@@ -119,7 +133,9 @@ export function DailyReviewDialog({
     setError("");
     try {
       if (!overviewCurrent)
-        throw Error("Refresh the overview to include your edited sections before saving.");
+        throw Error(
+          "Refresh the overview to include your edited sections before saving.",
+        );
       const expected = confirmReviewReplacement(state, date);
       if (expected === null) return;
       const account = updates.map((u) => u.note.trim()).join("\n\n");
@@ -235,7 +251,15 @@ export function DailyReviewDialog({
       )}
       {step === 1 && (
         <>
-          <p className="report-date-badge">Report date · {formatDate(date, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
+          <p className="report-date-badge">
+            Report date ·{" "}
+            {formatDate(date, {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+            })}
+          </p>
           <p className="form-hint">
             Edit each organized update below. Its final text saves to every
             selected destination and to the daily and weekly reports. The
@@ -244,82 +268,91 @@ export function DailyReviewDialog({
           {updates.map((u, i) => (
             <section className="organized-update" key={i}>
               <div className="update-left">
-              <Field label={`Update ${i + 1}`}>
-                <textarea
-                  rows={5}
-                  value={u.note}
-                  onChange={(e) =>
+                <Field label={`Update ${i + 1}`}>
+                  <textarea
+                    rows={5}
+                    value={u.note}
+                    onChange={(e) =>
+                      setUpdates((old) =>
+                        old.map((v, j) =>
+                          i === j ? { ...v, note: e.target.value } : v,
+                        ),
+                      )
+                    }
+                  />
+                </Field>
+                <p className="form-hint">
+                  {u.keys.length
+                    ? "The edited text will also be saved to this milestone or deadline."
+                    : "No project destination selected; retained in daily and weekly reports."}
+                </p>
+                <button
+                  className="button secondary small"
+                  onClick={() =>
                     setUpdates((old) =>
-                      old.map((v, j) =>
-                        i === j ? { ...v, note: e.target.value } : v,
-                      ),
+                      old.map((v, j) => (i === j ? { ...v, keys: [] } : v)),
                     )
                   }
-                />
-              </Field>
-              <p className="form-hint">
-                {u.keys.length
-                  ? "The edited text will also be saved to this milestone or deadline."
-                  : "No project destination selected; retained in daily and weekly reports."}
-              </p>
-              <button className="button secondary small" onClick={() => setUpdates(old => old.map((v, j) => i === j ? { ...v, keys: [] } : v))}>Clear destinations</button>
+                >
+                  Clear destinations
+                </button>
               </div>
               <div className="update-right">
-              <Field label="Project">
-                <select
-                  value={u.projectId}
-                  onChange={(e) =>
-                    setUpdates((old) =>
-                      old.map((v, j) =>
-                        i === j
-                          ? { ...v, projectId: e.target.value, keys: [] }
-                          : v,
-                      ),
-                    )
-                  }
-                >
-                  <option value="">Standalone</option>
-                  {state.projects
-                    .filter((project) => project.status !== "completed")
-                    .map((project) => (
-                      <option key={project.id} value={project.id}>
-                        {project.title}
+                <Field label="Project">
+                  <select
+                    value={u.projectId}
+                    onChange={(e) =>
+                      setUpdates((old) =>
+                        old.map((v, j) =>
+                          i === j
+                            ? { ...v, projectId: e.target.value, keys: [] }
+                            : v,
+                        ),
+                      )
+                    }
+                  >
+                    <option value="">Standalone</option>
+                    {state.projects
+                      .filter((project) => project.status !== "completed")
+                      .map((project) => (
+                        <option key={project.id} value={project.id}>
+                          {project.title}
+                        </option>
+                      ))}
+                  </select>
+                </Field>
+                <Field label="Save this edited update to">
+                  <select
+                    value={u.keys[0] ?? ""}
+                    onChange={(e) =>
+                      setUpdates((old) =>
+                        old.map((v, j) =>
+                          i === j
+                            ? {
+                                ...v,
+                                keys: e.target.value ? [e.target.value] : [],
+                              }
+                            : v,
+                        ),
+                      )
+                    }
+                  >
+                    <option value="">Daily and weekly reports only</option>
+                    {destinations[i].map((d) => (
+                      <option key={d.key} value={d.key}>
+                        {d.label}
                       </option>
                     ))}
-                </select>
-              </Field>
-              <Field label="Save this edited update to">
-                <select
-                  value={u.keys[0] ?? ""}
-                  onChange={(e) =>
-                    setUpdates((old) =>
-                      old.map((v, j) =>
-                        i === j
-                          ? {
-                              ...v,
-                              keys: e.target.value ? [e.target.value] : [],
-                            }
-                          : v,
-                      ),
-                    )
+                  </select>
+                </Field>
+                <button
+                  className="button secondary small"
+                  onClick={() =>
+                    setUpdates((old) => old.filter((_, j) => i !== j))
                   }
                 >
-                  <option value="">Daily and weekly reports only</option>
-                  {destinations[i].map((d) => (
-                    <option key={d.key} value={d.key}>
-                      {d.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <button
-                className="button secondary small"
-                onClick={() =>
-                  setUpdates((old) => old.filter((_, j) => i !== j))
-                }
-              >
-                Remove update
-              </button>
+                  Remove update
+                </button>
               </div>
             </section>
           ))}
@@ -348,11 +381,17 @@ export function DailyReviewDialog({
             </p>
           </Field>
           <p className="form-hint">
-            The overview refreshes only when you ask. It saves only to daily and weekly reports.
+            The overview refreshes only when you ask. It saves only to daily and
+            weekly reports.
           </p>
           <button
             className="button secondary small"
-            disabled={busy || overviewCurrent || !updates.length || updates.some((update) => !update.note.trim())}
+            disabled={
+              busy ||
+              overviewCurrent ||
+              !updates.length ||
+              updates.some((update) => !update.note.trim())
+            }
             onClick={() => void refreshOverview()}
           >
             {busy ? "Working…" : "Refresh overview"}

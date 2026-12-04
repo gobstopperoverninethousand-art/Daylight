@@ -1,4 +1,5 @@
 "use client";
+import { ProjectProgressButton } from "./commitment-progress-history";
 import { useState } from "react";
 import {
   Plus,
@@ -1500,7 +1501,7 @@ export function Routines(props: ViewProps) {
    ============================================================================ */
 export function Projects(
   props: ViewProps & {
-    propose: (id: string) => void;
+    propose: (id: string, range?: "3-4" | "5-6" | "7-8") => void;
     proposeTasks: (id: string, milestoneId: string) => void;
     busy: boolean;
     aiReady: boolean;
@@ -1537,6 +1538,9 @@ export function Projects(
     (p) => (p.status === "completed") === archived,
   );
   const [taskMilestone, setTaskMilestone] = useState("");
+  const [milestoneRange, setMilestoneRange] = useState<
+    "3-4" | "5-6" | "7-8"
+  >("5-6");
   const project =
     experience === "cockpit"
       ? state.projects.find((p) => p.id === selected) ??
@@ -1609,6 +1613,7 @@ export function Projects(
             >
               Edit project
             </button>
+            <ProjectProgressButton state={state} project={p} />
             <button
               type="button"
               className="button secondary small"
@@ -1826,11 +1831,28 @@ export function Projects(
               {typeof latestMilestoneProposal?.output.summary === "string" && (
                 <p>{latestMilestoneProposal.output.summary}</p>
               )}
+              <Field
+                label="Milestone count per request"
+                hint="During refinement, Gemini may suggest fewer if the plan has no justified gaps."
+              >
+                <select
+                  value={milestoneRange}
+                  onChange={(event) =>
+                    setMilestoneRange(
+                      event.target.value as "3-4" | "5-6" | "7-8",
+                    )
+                  }
+                >
+                  <option value="3-4">3–4 milestones</option>
+                  <option value="5-6">5–6 milestones (recommended)</option>
+                  <option value="7-8">7–8 milestones</option>
+                </select>
+              </Field>
               <button
                 type="button"
                 className="button secondary"
                 disabled={busy || !aiReady}
-                onClick={() => propose(p.id)}
+                onClick={() => propose(p.id, milestoneRange)}
               >
                 {busy
                   ? "Considering your plan…"

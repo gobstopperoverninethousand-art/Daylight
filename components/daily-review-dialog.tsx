@@ -47,7 +47,12 @@ export function DailyReviewDialog({
   const destinations = updates.map((u) =>
     progressDestinations(state, date, u.projectId),
   );
-  const source = JSON.stringify({ date, updates });
+  // Destination changes only affect where saved notes are filed; the overview
+  // summarizes the report text and date, so relinking a section stays fresh.
+  const source = JSON.stringify({
+    date,
+    notes: updates.map((update) => update.note),
+  });
   const [overviewSource, setOverviewSource] = useState("");
   const [overviewError, setOverviewError] = useState("");
   const overviewCurrent = overviewSource === source;
@@ -101,12 +106,23 @@ export function DailyReviewDialog({
             }),
           )
         : { overview: raw, questions: [], updates: [{ keys: [], note: raw }] };
-      const organized = result.updates.map((u) => ({
-        ...u,
-        projectId: projectForKeys(state, u.keys),
-      }));
+      const organized = result.updates.map((u) => {
+        const projectId = projectForKeys(state, u.keys);
+        const available = new Set(
+          progressDestinations(state, date, projectId).map(
+            (destination) => destination.key,
+          ),
+        );
+        return {
+          ...u,
+          projectId,
+          keys: u.keys.filter((key) => available.has(key)).slice(0, 1),
+        };
+      });
       setInterpretation(result.overview);
-      setOverviewSource(JSON.stringify({ date, updates: organized }));
+      setOverviewSource(
+        JSON.stringify({ date, notes: organized.map((update) => update.note) }),
+      );
       setUpdates(organized);
       setQuestions(refine ? [] : result.questions);
       setAnswers([]);

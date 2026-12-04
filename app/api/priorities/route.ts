@@ -1,5 +1,7 @@
+import { wholeDayPlanningSnapshot } from "@/lib/whole-day-planning";
+import { taskHasClosedCommitment } from "@/lib/commitment-lifecycle";
 import { NextRequest, NextResponse } from "next/server";
-import { sameTodoWork } from "@/lib/todo-identity";
+import { sameTodoWork, manualTaskAliases } from "@/lib/todo-identity";
 import { z } from "zod";
 import {
   addDays,
@@ -13,7 +15,6 @@ import {
   capacity,
   blocksForDay,
   calendarEventIntervals,
-  makeSnapshot,
   scheduledTaskIds,
   zonedParts,
 } from "@/lib/engine";
@@ -151,9 +152,12 @@ export async function POST(req: NextRequest) {
     );
 
     const resolvedDeadlines = new Set(state.deadlines.filter((d) => d.status === "resolved").map((d) => d.id));
-    const tasks = expireGeneratedTodos(state, today, minute).filter((task) =>
+    const unexpired = expireGeneratedTodos(state, today, minute).filter((task) =>
       !task.deadlineId || !resolvedDeadlines.has(task.deadlineId)
     );
+    const aliases = manualTaskAliases(unexpired, new Set(state.sessions.map(session => session.taskId)));
+    const tasks = unexpired.filter(task => !aliases.has(task.id) && !taskHasClosedCommitment(state, task));
+    for (const id of [...mainIds]) { const canonical = aliases.get(id); if (canonical) mainIds.add(canonical); }
     const scheduled = scheduledTaskIds(state);
     const generated = new Map<string, Task>();
     const additionalWorkCandidates = new Set<string>();
@@ -229,11 +233,7 @@ export async function POST(req: NextRequest) {
       if (manualWorkToday) additionalWorkCandidates.add(task.id);
     }
     const candidates = [...tasks, ...generated.values()];
-    const snapshot = {
-      ...makeSnapshot({ ...state, tasks: candidates }, today, "", "", "", now),
-      // Whole-day prose can describe archived projects. Use commitment-scoped history below.
-      prior_review: null,
-    };
+    const snapshot = wholeDayPlanningSnapshot({ ...state, tasks: candidates }, today, now);
     const eligible = candidates
       .filter(
         (task) =>
@@ -307,6 +307,8 @@ export async function POST(req: NextRequest) {
           multiSession,
           importance: source.importance,
           notes: source.notes,
+          deadline_notes: deadline?.notes ?? "",
+          milestone_notes: state.projects.find(project => project.id === source.projectId)?.milestones.find(milestone => milestone.id === source.milestoneId)?.reason ?? "",
           generatedCandidate: generated.has(source.id) || !!source.aiTodoDate,
           additionalWorkCandidate: additionalWorkCandidates.has(source.id),
           projectId: source.projectId ?? deadline?.projectId ?? null,
@@ -339,7 +341,7 @@ export async function POST(req: NextRequest) {
     const input = {
       ...snapshot,
       ["today's_fixed_blocks"]: blocksForDay(state, today)
-        .filter((block) => !block.free && block.start + block.duration > minute)
+        .filter((block) => !block.free)
         .map(({ title, date, start, duration, kind, allDay }) => ({
           title,
           date,
@@ -383,7 +385,7 @@ export async function POST(req: NextRequest) {
       current_main_list:
         mode === "extras" && mainResult.success
           ? {
-              ...mainResult.data,
+              recommendations: mainResult.data.recommendations,
               tasks: tasks.filter((task) => mainIds.has(task.id)),
               generatedAt: mainRun?.createdAt,
             }
@@ -394,7 +396,7 @@ export async function POST(req: NextRequest) {
     };
     let summary: string;
     let taskIds: string[];
-    let decisionMemory: { commitment: string; rationale: string }[] = [];
+
     if (useLocalFallback) {
       taskIds = fallbackIds();
       summary = taskIds.length
@@ -402,9 +404,6 @@ export async function POST(req: NextRequest) {
         : "Daylight’s local rules found no unscheduled tasks to recommend today.";
     } else {
       try {
-        const commitmentKeys = new Set(
-          entries.map((entry) => `${entry.kind}:${entry.id}`),
-        );
         const result = validateAIResult(
           z.object({
             recordedWork: z
@@ -413,14 +412,6 @@ export async function POST(req: NextRequest) {
                   sourceTaskId: z.string(),
                   title: z.string().trim().min(1).max(200),
                   evidenceQuote: z.string().trim().min(1).max(4000),
-                }),
-              )
-              .default([]),
-            decisionMemory: z
-              .array(
-                z.object({
-                  commitment: z.string(),
-                  rationale: z.string().trim().min(1).max(2500),
                 }),
               )
               .default([]),
@@ -436,7 +427,7 @@ export async function POST(req: NextRequest) {
             input,
             {
               type: "object",
-              required: ["taskIds", "summary", "recordedWork", "decisionMemory"],
+              required: ["taskIds", "summary", "recordedWork"],
               properties: {
                 taskIds: {
                   type: "array",
@@ -457,20 +448,7 @@ export async function POST(req: NextRequest) {
                     required: ["sourceTaskId", "title", "evidenceQuote"],
                   },
                 },
-                decisionMemory: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    properties: {
-                      commitment: {
-                        type: "string",
-                        ...(commitmentKeys.size ? { enum: [...commitmentKeys] } : {}),
-                      },
-                      rationale: { type: "string" },
-                    },
-                    required: ["commitment", "rationale"],
-                  },
-                },
+
               },
             },
             16384,
@@ -478,9 +456,6 @@ export async function POST(req: NextRequest) {
         );
         summary = result.summary;
         taskIds = mode === "main" ? [...result.taskIds, ...included] : [...result.taskIds];
-        decisionMemory = result.decisionMemory.filter((item) =>
-          commitmentKeys.has(item.commitment),
-        );
         for (const item of result.recordedWork) {
           const source = candidatesById.get(item.sourceTaskId);
           if (!source || source.status !== "active")
@@ -495,7 +470,7 @@ export async function POST(req: NextRequest) {
             status: "active",
             estimate: null,
             remaining: null,
-            notes: item.evidenceQuote,
+            notes: "",
             createdAt: now.toISOString(),
             completedAt: null,
             aiTodoDate: today,
@@ -524,7 +499,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       summary,
       recommendations,
-      decisionMemory,
+
       mode,
       generatedTasks: taskIds.flatMap((id) =>
         generated.has(id) ? [generated.get(id)!] : [],

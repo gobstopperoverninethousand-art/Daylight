@@ -31,8 +31,14 @@ export function progressDestinations(
   date = new Date().toISOString().slice(0, 10),
   projectId = "",
 ) {
+  const closed = new Set(state.deletedCommitments.map((record) => record.key));
   const projects = new Map(state.projects.map((p) => [p.id, p.title]));
   const entries = deadlineEntries(state)
+    .filter(
+      (e) =>
+        !closed.has(`${e.kind}:${e.id}`) &&
+        !state.deadlines.some((d) => d.id === e.id && d.deletedProject),
+    )
     .filter((e) => {
       if (
         projectId
@@ -41,6 +47,7 @@ export function progressDestinations(
       )
         return false;
       return (
+        !e.resolved ||
         e.date >= date ||
         (e.resolved &&
           Date.parse(date + "T00:00:00") - Date.parse(e.date + "T00:00:00") <=
@@ -56,21 +63,38 @@ export function progressDestinations(
             Date.parse(b.date + "T00:00:00") - Date.parse(date + "T00:00:00"),
           ) || a.title.localeCompare(b.title),
     );
-  return entries.map((e) => ({
-    key: `${e.kind}:${e.id}`,
-    label: [e.projectId && projects.get(e.projectId), e.title]
-      .filter(Boolean)
-      .join(" → "),
-  }));
+  return [
+    ...(projectId && projects.has(projectId)
+      ? [
+          {
+            key: `project:${projectId}`,
+            label: `${projects.get(projectId)} · project`,
+          },
+        ]
+      : []),
+    ...entries.map((e) => ({
+      key: `${e.kind}:${e.id}`,
+      label: [e.projectId && projects.get(e.projectId), e.title]
+        .filter(Boolean)
+        .join(" → "),
+    })),
+  ];
 }
 export function allProgressDestinations(
   state: State,
   date = new Date().toISOString().slice(0, 10),
 ) {
+  const closed = new Set(state.deletedCommitments.map((record) => record.key));
   const projects = new Map(state.projects.map((p) => [p.id, p.title]));
   return deadlineEntries(state)
     .filter(
       (e) =>
+        !closed.has(`${e.kind}:${e.id}`) &&
+        !state.deadlines.some((d) => d.id === e.id && d.deletedProject),
+    )
+    .filter(
+      (e) =>
+        !e.resolved ||
         e.date >= date ||
         (e.resolved &&
           Date.parse(date + "T00:00:00") - Date.parse(e.date + "T00:00:00") <=

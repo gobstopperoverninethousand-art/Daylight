@@ -797,13 +797,20 @@ function ThemedDaylight({ onChangeExperience }: { onChangeExperience: (id: Exper
       setBusy(false);
     }
   }
-  async function propose(projectId: string) {
+  async function propose(
+    projectId: string,
+    milestoneRange: "3-4" | "5-6" | "7-8" = "5-6",
+  ) {
     if (busy) return;
     const inputKey = projectDraftKey(state, projectId, "milestones");
     setBusy(true);
     notify("Asking Gemini for milestone drafts. This can take up to a minute.");
     try {
-      const result = await api("/api/projects/propose", { state, projectId });
+      const result = await api("/api/projects/propose", {
+        state,
+        projectId,
+        milestoneRange,
+      });
       if (latestMode.current !== mode) return;
       update((s) => {
         if (
@@ -906,6 +913,7 @@ function ThemedDaylight({ onChangeExperience }: { onChangeExperience: (id: Exper
           task.title = task.title.replace(/^\s*work\s+on\s+/i, "").trim();
         }
         s.tasks.push(...generated);
+        s.aiRuns = s.aiRuns.filter(run => run.kind !== "priorities" && run.kind !== "extras");
         s.aiRuns.push({
           id: uid(),
           kind: "priorities",
@@ -916,7 +924,6 @@ function ThemedDaylight({ onChangeExperience }: { onChangeExperience: (id: Exper
           output: {
             summary: result.summary,
             recommendations: result.recommendations,
-            decisionMemory: result.decisionMemory ?? [],
           },
         });
       });
@@ -953,6 +960,7 @@ function ThemedDaylight({ onChangeExperience }: { onChangeExperience: (id: Exper
           throw new Error(
             "Your plan changed. Refresh the main list before requesting extras again.",
           );
+        s.aiRuns = s.aiRuns.filter(run => run.kind !== "extras");
         s.aiRuns.push({
           id: uid(),
           kind: "extras",

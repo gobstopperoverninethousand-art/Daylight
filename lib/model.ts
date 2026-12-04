@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { recordCommitmentDeletion } from "./commitment-lifecycle";
 export const daySchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -252,6 +253,12 @@ export const auditSchema = z.object({
 });
 export const stateSchema = z.object({
   schemaVersion: z.literal(1),
+  deletedCommitments: z.array(z.object({
+    key: z.string().max(180),
+    title,
+    deletedAt: z.string(),
+    taskIds: z.array(id),
+  })).default([]),
   tasks: z.array(taskSchema),
   deadlines: z.array(deadlineSchema),
   sessions: z.array(sessionSchema),
@@ -349,6 +356,7 @@ export function displayTime(time: string): string {
 export function emptyState(): State {
   return {
     schemaVersion: 1,
+    deletedCommitments: [],
     tasks: [],
     deadlines: [],
     sessions: [],
@@ -420,6 +428,14 @@ export function removeProject(
 ) {
   const project = state.projects.find((entry) => entry.id === projectId);
   if (!project) return false;
+  recordCommitmentDeletion(state, "project:" + project.id, project.title,
+    state.tasks.filter(task => task.projectId === project.id).map(task => task.id));
+  for (const milestone of project.milestones)
+    recordCommitmentDeletion(state, "milestone:" + milestone.id, milestone.title,
+      state.tasks.filter(task => task.milestoneId === milestone.id).map(task => task.id));
+  for (const deadline of state.deadlines.filter(item => item.projectId === project.id))
+    recordCommitmentDeletion(state, "deadline:" + deadline.id, deadline.title,
+      state.tasks.filter(task => task.deadlineId === deadline.id).map(task => task.id));
 
   const linkedDeadlines = new Set(
     state.deadlines

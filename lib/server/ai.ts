@@ -251,7 +251,7 @@ export async function callAI(
       // Caps a runaway answer. Normal results are far shorter.
       maxOutputTokens,
       ...(/^gemini-3/.test(model)
-        ? { thinkingConfig: { thinkingLevel: "medium" } }
+        ? { thinkingConfig: { thinkingLevel: "high" } }
         : {}),
     },
   });

@@ -9,7 +9,7 @@ import {
   priorityResultSchema,
 } from "../lib/ai-freshness";
 import { planningContext } from "../lib/planning-context";
-import { manualTaskAliases } from "../lib/todo-identity";
+import { manualTaskAliases, sameTodoWork } from "../lib/todo-identity";
 
 function fixture() {
   const state = emptyState();
@@ -138,6 +138,7 @@ test("planning requests preserve older evidence, validate recorded aspects, and 
   };
   try {
     const state = fixture();
+    state.routines.push({ ...state.routines[0], id: "early", title: "Early commitment", start: "00:00", duration: 1 });
     output = {
       taskIds: ["pcb-1"],
       summary:
@@ -157,6 +158,9 @@ test("planning requests preserve older evidence, validate recorded aspects, and 
     assert.deepEqual(sent.generationConfig.responseJsonSchema.properties.taskIds.items.enum,
       input.eligible_tasks.map((task: { id: string }) => task.id));
     assert.equal(main.body.aiError, undefined);
+    assert.equal(input.planning_basis, "whole_day");
+    assert(input["today's_fixed_blocks"].some((block: any) => block.title === "Early commitment"));
+    assert.match(sent.systemInstruction.parts[0].text, /Refreshing late must not narrow the list/);
     assert.equal(
       input.task_history.find((task: any) => task.id === "reading").sessions[0]
         .note,
@@ -217,7 +221,12 @@ test("planning requests preserve older evidence, validate recorded aspects, and 
     const extraInput = JSON.parse(sent.contents[0].parts[0].text.slice(6));
     assert(!extraInput.eligible_tasks.some((task: any) => task.id === "pcb-1"));
     assert.equal(extraInput.current_main_list.tasks[0].id, "pcb-1");
-    assert.equal(extraInput.prior_decisions[0].commitment, "deadline:boards");
+    assert.equal(extras.body.generatedTasks[0].notes, "");
+    assert.match(sent.systemInstruction.parts[0].text, /work never entered in Daylight/);
+    assert(!sent.systemInstruction.parts[0].text.includes("\"decisionMemory\""));
+    assert.equal(extraInput.prior_decisions, undefined);
+    assert.equal(extraInput.prior_commitment_dates, undefined);
+    assert.equal(extraInput.current_main_list.summary, undefined);
     assert.deepEqual(extraInput.included_for_consideration_task_ids, []);
     assert.equal(extraInput.mainRunId, "main");
     output = { taskIds: ["pcb-1"], summary: "Invalid duplicate of main list" };
@@ -285,4 +294,22 @@ test("saved AI duplicates reuse manual task cards while separate work and booked
   assert.equal(manualTaskAliases(state.tasks, new Set()).get("copy"), manual.id);
   assert.equal(manualTaskAliases(state.tasks, new Set()).has("other"), false);
   assert.equal(manualTaskAliases(state.tasks, new Set(["copy"])).has("copy"), false);
+});
+
+
+test("MIT date and omitted core-count variants resolve without merging distinct aspects", () => {
+  const base = { ...fixture().tasks[0], title: "12/03 · Draft four core MIT responses", aiTodoDate: "2026-12-03" };
+  const full = { ...base, id: "full", title: "Draft four core MIT responses" };
+  const short = { ...base, id: "short", title: "Draft core MIT responses" };
+  assert(sameTodoWork(base, full));
+  assert(sameTodoWork(base, short));
+  assert(!sameTodoWork(base, { ...base, title: "Draft three core MIT responses" }));
+  assert(!sameTodoWork(base, { ...short, deadlineId: "different" }));
+  assert(!sameTodoWork({ ...base, title: "PCB #1" }, { ...base, title: "PCB #2" }));
+  assert(!sameTodoWork({ ...base, title: "Teensy" }, { ...base, title: "Teensy status validation" }));
+  const aliases = manualTaskAliases([base, full, short], new Set());
+  assert.equal(aliases.size, 2);
+  const canonical = [base, full, short].find(task => !aliases.has(task.id))!;
+  for (const id of aliases.values()) assert.equal(id, canonical.id);
+  assert.equal(manualTaskAliases([{ ...base, aiTodoDate: undefined }, { ...short, aiTodoDate: undefined }], new Set()).size, 0);
 });

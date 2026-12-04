@@ -68,6 +68,7 @@ export function evidenceKey(
     selfReport,
     priorReview,
     state.reviews,
+    state.deletedCommitments,
     state.tasks,
     state.deadlines,
     state.projects.map(projectPlanningData),
